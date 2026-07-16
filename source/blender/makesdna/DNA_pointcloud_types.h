@@ -38,6 +38,8 @@ struct PointCloudBatchCache;
 /** #PointCloud.flag */
 enum ePointCloud_Flag : int {
   PT_DS_EXPAND = (1 << 0),
+  /** Render points as 3D gaussian splats (EEVEE Plus). */
+  PT_GAUSSIAN_SPLAT = (1 << 1),
 };
 ENUM_OPERATORS(ePointCloud_Flag)
 

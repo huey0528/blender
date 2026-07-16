@@ -101,6 +101,7 @@
 #include "RE_pipeline.h"
 
 #include "engines/eevee/eevee_lightcache.hh"
+#include "engines/eevee_plus/eevee_plus_lightcache.hh"
 
 #include "render_intern.hh" /* own include */
 
@@ -1458,6 +1459,12 @@ enum {
   LIGHTCACHE_SUBSET_ACTIVE,
 };
 
+/* EEVEE and EEVEE Plus each own their baking implementation and job handle. */
+static bool lightbake_use_eevee_plus(const Scene *scene)
+{
+  return STREQ(scene->r.engine, RE_engine_id_BLENDER_EEVEE_PLUS);
+}
+
 static Vector<Object *> lightprobe_cache_irradiance_volume_subset_get(bContext *C, wmOperator *op)
 {
   const Main *bmain = CTX_data_main(C);
@@ -1547,8 +1554,11 @@ static wmOperatorStatus lightprobe_cache_bake_invoke(bContext *C,
   data->scene = scene;
   data->report = "";
 
-  wmJob *wm_job = EEVEE_lightbake_job_create(
-      wm, win, bmain, view_layer, scene, probes, data->report, scene->r.cfra, 0);
+  wmJob *wm_job = lightbake_use_eevee_plus(scene) ?
+                      EEVEE_PLUS_lightbake_job_create(
+                          wm, win, bmain, view_layer, scene, probes, data->report, scene->r.cfra, 0) :
+                      EEVEE_lightbake_job_create(
+                          wm, win, bmain, view_layer, scene, probes, data->report, scene->r.cfra, 0);
   if (wm_job == nullptr) {
     MEM_delete(data);
     BKE_report(op->reports, RPT_WARNING, "Cannot bake light probe while rendering");
@@ -1619,14 +1629,27 @@ static wmOperatorStatus lightprobe_cache_bake_exec(bContext *C, wmOperator *op)
   Vector<Object *> probes = lightprobe_cache_irradiance_volume_subset_get(C, op);
 
   std::string report;
-  void *rj = EEVEE_lightbake_job_data_alloc(
-      bmain, view_layer, scene, probes, report, scene->r.cfra);
-  /* Do the job. */
+  /* The `rj` handle is engine specific, so every call below must stay on the same engine. */
+  const bool use_eevee_plus = lightbake_use_eevee_plus(scene);
   wmJobWorkerStatus worker_status = {};
-  EEVEE_lightbake_job(rj, &worker_status);
-  /* Move baking data to original object and then free it. */
-  EEVEE_lightbake_update(rj);
-  EEVEE_lightbake_job_data_free(rj);
+  if (use_eevee_plus) {
+    void *rj = EEVEE_PLUS_lightbake_job_data_alloc(
+        bmain, view_layer, scene, probes, report, scene->r.cfra);
+    /* Do the job. */
+    EEVEE_PLUS_lightbake_job(rj, &worker_status);
+    /* Move baking data to original object and then free it. */
+    EEVEE_PLUS_lightbake_update(rj);
+    EEVEE_PLUS_lightbake_job_data_free(rj);
+  }
+  else {
+    void *rj = EEVEE_lightbake_job_data_alloc(
+        bmain, view_layer, scene, probes, report, scene->r.cfra);
+    /* Do the job. */
+    EEVEE_lightbake_job(rj, &worker_status);
+    /* Move baking data to original object and then free it. */
+    EEVEE_lightbake_update(rj);
+    EEVEE_lightbake_job_data_free(rj);
+  }
 
   if (!report.empty()) {
     BKE_report(op->reports, RPT_ERROR, report.c_str());

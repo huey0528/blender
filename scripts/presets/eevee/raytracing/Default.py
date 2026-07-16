@@ -1,5 +1,6 @@
 import bpy
-eevee = bpy.context.scene.eevee
+scene = bpy.context.scene
+eevee = scene.eevee_plus if scene.render.engine == 'BLENDER_EEVEE_PLUS' else scene.eevee
 options = eevee.ray_tracing_options
 
 eevee.ray_tracing_method = 'SCREEN'

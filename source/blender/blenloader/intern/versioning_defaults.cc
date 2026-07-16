@@ -466,6 +466,13 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   scene->eevee.ray_tracing_options = {};
   scene->eevee.fast_gi_thickness_near = 0.1f; /* Default from versioning is not 0.1f. */
 
+  /* Keep EEVEE Plus in sync with the EEVEE defaults above. */
+  scene->eevee_plus.motion_blur_shutter_deprecated = 0.5f;
+  scene->eevee_plus.flag &= ~SCE_EEVEE_VOLUME_CUSTOM_RANGE;
+  scene->eevee_plus.clamp_volume_indirect = 0.0f;
+  scene->eevee_plus.ray_tracing_options = {};
+  scene->eevee_plus.fast_gi_thickness_near = 0.1f;
+
   copy_v3_v3(scene->display.light_direction, float3(M_SQRT1_3));
   copy_v2_fl2(scene->safe_areas.title, 0.1f, 0.05f);
   copy_v2_fl2(scene->safe_areas.action, 0.035f, 0.035f);

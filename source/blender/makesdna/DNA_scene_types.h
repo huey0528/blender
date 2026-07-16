@@ -2731,6 +2731,83 @@ struct SceneEEVEE {
   float light_threshold = 0.01f;
 };
 
+/**
+ * Settings for the EEVEE Plus engine.
+ * Mirrors #SceneEEVEE so both engines can be tuned independently.
+ * Shares #eSceneEEVEE_Flag, #FastGI_Method and #RaytraceEEVEE with #SceneEEVEE.
+ */
+struct SceneEEVEEPlus {
+  DNA_DEFINE_CXX_METHODS(SceneEEVEEPlus)
+
+  eSceneEEVEE_Flag flag = SCE_EEVEE_TAA_REPROJECTION | SCE_EEVEE_SHADOW_ENABLED;
+  int gi_diffuse_bounces = 3;
+  int gi_cubemap_resolution = 512;
+  int gi_visibility_resolution = 32;
+  float gi_glossy_clamp = 0;
+  int gi_irradiance_pool_size = 16;
+  char _pad0[4] = {};
+
+  int taa_samples = 16;
+  int taa_render_samples = 64;
+
+  float volumetric_start = 0.1f;
+  float volumetric_end = 100.0f;
+  int volumetric_tile_size = 8;
+  int volumetric_samples = 64;
+  float volumetric_sample_distribution = 0.8f;
+  float volumetric_light_clamp = 0.0f;
+  int volumetric_shadow_samples = 16;
+  int volumetric_ray_depth = 16;
+
+  DNA_DEPRECATED float gtao_distance = 0;
+  DNA_DEPRECATED float gtao_thickness = 0;
+
+  float fast_gi_bias = 0.05f;
+  int fast_gi_resolution = 2;
+  int fast_gi_step_count = 8;
+  int fast_gi_ray_count = 2;
+  float fast_gi_quality = 0.25f;
+  float fast_gi_distance = 0.0f;
+  float fast_gi_thickness_near = 0.1f;
+  FastGI_Method fast_gi_method = FAST_GI_FULL;
+  char _pad1[7] = {};
+
+  float bokeh_overblur = 5.0f;
+  float bokeh_max_size = 100.0f;
+  float bokeh_threshold = 1.0f;
+  float bokeh_neighbor_max = 10.0f;
+
+  DNA_DEPRECATED int motion_blur_samples = 0;
+  int motion_blur_max = 32;
+  int motion_blur_steps = 1;
+  DNA_DEPRECATED int motion_blur_position_deprecated = 0;
+  DNA_DEPRECATED float motion_blur_shutter_deprecated = 0;
+  float motion_blur_depth_scale = 100.0f;
+
+  /* Only keep for versioning. */
+  DNA_DEPRECATED int shadow_cube_size_deprecated = 0;
+  int shadow_pool_size = 512;
+  int shadow_ray_count = 1;
+  int shadow_step_count = 6;
+  float shadow_resolution_scale = 1.0f;
+
+  float clamp_surface_direct = 0;
+  float clamp_surface_indirect = 10.0f;
+  float clamp_volume_direct = 0;
+  float clamp_volume_indirect = 0;
+
+  /** Global lighting intensity. */
+  float direct_light_intensity = 1.0f;
+  float indirect_light_intensity = 1.0f;
+
+  RaytraceEEVEE_Method ray_tracing_method = RAYTRACE_EEVEE_METHOD_SCREEN;
+
+  struct RaytraceEEVEE ray_tracing_options;
+
+  float overscan = 3.0f;
+  float light_threshold = 0.01f;
+};
+
 struct SceneGpencil {
   float smaa_threshold = 1.0f;
   float smaa_threshold_render = 0.25f;
@@ -2927,6 +3004,7 @@ struct Scene {
 
   struct SceneDisplay display;
   struct SceneEEVEE eevee;
+  struct SceneEEVEEPlus eevee_plus;
   struct SceneGpencil grease_pencil_settings;
   struct SceneHydra hydra;
 
@@ -2950,6 +3028,7 @@ struct Scene {
 
 /** #RenderData::engine (scene.cc) */
 extern const char *RE_engine_id_BLENDER_EEVEE;
+extern const char *RE_engine_id_BLENDER_EEVEE_PLUS;
 extern const char *RE_engine_id_BLENDER_WORKBENCH;
 extern const char *RE_engine_id_CYCLES;
 /** Only used for versioning. Was used during the transition period between 4.2 and 5.0. */

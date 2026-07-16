@@ -5,6 +5,17 @@
 from bpy.types import Menu
 
 
+def eevee_settings(context):
+    """Return the EEVEE settings of the active engine.
+
+    EEVEE and EEVEE Plus each own a separate settings group on the scene, so panels shared
+    between them must resolve which one to display.
+    """
+    if context.engine == 'BLENDER_EEVEE_PLUS':
+        return context.scene.eevee_plus
+    return context.scene.eevee
+
+
 # Panel mix-in class (don't register).
 class PresetPanel:
     bl_space_type = 'PROPERTIES'

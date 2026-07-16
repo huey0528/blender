@@ -631,7 +631,9 @@ class AddPresetEEVEERaytracing(AddPresetBase, Operator):
     preset_menu = "RENDER_PT_eevee_raytracing_presets"
 
     preset_defines = [
-        "eevee = bpy.context.scene.eevee",
+        # EEVEE and EEVEE Plus keep separate settings, so presets resolve the active one.
+        "scene = bpy.context.scene",
+        "eevee = scene.eevee_plus if scene.render.engine == 'BLENDER_EEVEE_PLUS' else scene.eevee",
         "options = eevee.ray_tracing_options",
     ]
 

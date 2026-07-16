@@ -6,6 +6,8 @@
  * \ingroup RNA
  */
 
+#include "DNA_pointcloud_types.h"
+
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -208,6 +210,13 @@ static void rna_def_pointcloud(BlenderRNA *brna)
                                     "rna_IDMaterials_assign_int");
 
   rna_def_attributes_common(srna, AttributeOwnerType::PointCloud);
+
+  /* Gaussian splatting (EEVEE Plus). */
+  prop = RNA_def_property(srna, "use_gaussian_splats", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PT_GAUSSIAN_SPLAT);
+  RNA_def_property_ui_text(
+      prop, "Gaussian Splats", "Render points as 3D gaussian splats in EEVEE Plus");
+  RNA_def_property_update(prop, 0, "rna_PointCloud_update_data");
 
   /* common */
   rna_def_animdata_common(srna);

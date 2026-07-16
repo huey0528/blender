@@ -25,6 +25,7 @@ _modules = [
     "grease_pencil",
     "image",
     "image_as_planes",
+    "import_gaussian_splat",
     "mesh",
     "node",
     "object",
@@ -64,6 +65,7 @@ def register():
     from . import (
         bone_selection_sets,
         copy_global_transform,
+        import_gaussian_splat,
     )
 
     for mod in _modules_loaded:
@@ -72,6 +74,7 @@ def register():
 
     bone_selection_sets.register()
     copy_global_transform.register()
+    import_gaussian_splat.register()
     project.register()
 
 
@@ -80,10 +83,12 @@ def unregister():
     from . import (
         bone_selection_sets,
         copy_global_transform,
+        import_gaussian_splat,
     )
 
     bone_selection_sets.unregister()
     copy_global_transform.unregister()
+    import_gaussian_splat.unregister()
     project.unregister()
 
     for mod in reversed(_modules_loaded):

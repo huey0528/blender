@@ -19,6 +19,7 @@
 
 #include "engines/compositor/compositor_engine.h"
 #include "engines/eevee/eevee_engine.h"
+#include "engines/eevee_plus/eevee_plus_engine.h"
 #include "engines/external/external_engine.h"
 #include "engines/gpencil/gpencil_engine.hh"
 #include "engines/image/image_engine.h"
@@ -71,6 +72,7 @@ struct DRWViewData {
 
   /** Engines running for this viewport. nullptr if not enabled. */
   eevee::Engine eevee;
+  eevee_plus::Engine eevee_plus;
   workbench::Engine workbench;
   draw::external::Engine external;
   image_engine::Engine image;
@@ -107,6 +109,7 @@ struct DRWViewData {
     /* Render engines. Output to the render result frame-buffer. Mutually exclusive. */
 
     callback(eevee);
+    callback(eevee_plus);
     callback(workbench);
     callback(external);
     callback(image);

@@ -11,7 +11,7 @@ from bl_ui.space_view3d import (
     VIEW3D_PT_shading_options,
     VIEW3D_PT_shading_cavity,
 )
-from bl_ui.utils import PresetPanel
+from bl_ui.utils import PresetPanel, eevee_settings
 
 
 class RenderButtonsPanel:
@@ -55,6 +55,7 @@ class RENDER_PT_color_management(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -99,6 +100,7 @@ class RENDER_PT_color_management_working_space(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -139,6 +141,7 @@ class RENDER_PT_color_management_advanced(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -161,6 +164,7 @@ class RENDER_PT_color_management_curves(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -199,6 +203,7 @@ class RENDER_PT_color_management_white_balance(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -235,7 +240,7 @@ class RENDER_PT_color_management_white_balance(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_motion_blur(RenderButtonsPanel, Panel):
     bl_label = "Motion Blur"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -251,7 +256,7 @@ class RENDER_PT_eevee_motion_blur(RenderButtonsPanel, Panel):
         layout.use_property_split = True
         scene = context.scene
         props = scene.render
-        eevee_props = scene.eevee
+        eevee_props = eevee_settings(context)
 
         layout.active = props.use_motion_blur
         col = layout.column()
@@ -267,7 +272,7 @@ class RENDER_PT_eevee_motion_blur_curve(RenderButtonsPanel, Panel):
     bl_label = "Shutter Curve"
     bl_parent_id = "RENDER_PT_eevee_motion_blur"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     def draw(self, context):
         layout = self.layout
@@ -295,7 +300,7 @@ class RENDER_PT_eevee_motion_blur_curve(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_depth_of_field(RenderButtonsPanel, Panel):
     bl_label = "Depth of Field"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -306,7 +311,7 @@ class RENDER_PT_eevee_depth_of_field(RenderButtonsPanel, Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column()
         col.prop(props, "bokeh_max_size")
@@ -325,7 +330,7 @@ class RENDER_PT_eevee_depth_of_field(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_volumes(RenderButtonsPanel, Panel):
     bl_label = "Volumes"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -337,7 +342,7 @@ class RENDER_PT_eevee_volumes(RenderButtonsPanel, Panel):
         layout.use_property_decorate = False
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column(align=True)
         col.prop(props, "volumetric_tile_size", text="Resolution")
@@ -352,7 +357,7 @@ class RENDER_PT_eevee_volumes_range(RenderButtonsPanel, Panel):
     bl_label = "Custom Range"
     bl_options = {'DEFAULT_CLOSED'}
     bl_parent_id = "RENDER_PT_eevee_volumes"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -360,12 +365,12 @@ class RENDER_PT_eevee_volumes_range(RenderButtonsPanel, Panel):
 
     def draw_header(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
         self.layout.prop(props, "use_volume_custom_range", text="")
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout = self.layout
         layout.active = props.use_volume_custom_range
@@ -387,14 +392,14 @@ class RENDER_PT_eevee_raytracing_presets(PresetPanel, Panel):
 class RENDER_PT_eevee_raytracing(RenderButtonsPanel, Panel):
     bl_label = "Raytracing"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
         return (context.engine in cls.COMPAT_ENGINES)
 
     def draw_header(self, context):
-        props = context.scene.eevee
+        props = eevee_settings(context)
         self.layout.prop(props, "use_raytracing", text="")
 
     def draw_header_preset(self, _context):
@@ -402,7 +407,7 @@ class RENDER_PT_eevee_raytracing(RenderButtonsPanel, Panel):
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout = self.layout
         layout.active = props.use_raytracing
@@ -412,7 +417,7 @@ class RENDER_PT_eevee_raytracing(RenderButtonsPanel, Panel):
         col = layout.column()
         col.prop(props, "ray_tracing_method", text="Method")
 
-        options = context.scene.eevee.ray_tracing_options
+        options = eevee_settings(context).ray_tracing_options
 
         col.prop(options, "resolution_scale")
 
@@ -421,7 +426,7 @@ class RENDER_PT_eevee_screen_trace(RenderButtonsPanel, Panel):
     bl_label = "Screen Tracing"
     bl_options = {'DEFAULT_CLOSED'}
     bl_parent_id = "RENDER_PT_eevee_raytracing"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -429,16 +434,16 @@ class RENDER_PT_eevee_screen_trace(RenderButtonsPanel, Panel):
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout = self.layout
         layout.active = props.use_raytracing
         layout.use_property_split = True
         layout.use_property_decorate = False
 
-        props = context.scene.eevee.ray_tracing_options
+        props = eevee_settings(context).ray_tracing_options
 
-        use_screen_trace = (context.scene.eevee.ray_tracing_method == 'SCREEN')
+        use_screen_trace = (eevee_settings(context).ray_tracing_method == 'SCREEN')
 
         col = layout.column()
         sub = col.column(align=False)
@@ -449,7 +454,7 @@ class RENDER_PT_eevee_screen_trace(RenderButtonsPanel, Panel):
         col = col.column(align=False, heading="Backface")
         row = col.row(align=True)
         sub = row.row(align=True)
-        sub.active = use_screen_trace or context.scene.eevee.use_fast_gi
+        sub.active = use_screen_trace or eevee_settings(context).use_fast_gi
         sub.prop(props, "use_backface_hit", text="")
         sub = sub.row(align=True)
         sub.active = props.use_backface_hit
@@ -460,21 +465,21 @@ class RENDER_PT_eevee_gi_approximation(RenderButtonsPanel, Panel):
     bl_label = "Fast GI Approximation"
     bl_options = {'DEFAULT_CLOSED'}
     bl_parent_id = "RENDER_PT_eevee_raytracing"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
         return (context.engine in cls.COMPAT_ENGINES)
 
     def draw_header(self, context):
-        self.layout.active = context.scene.eevee.use_raytracing
-        props = context.scene.eevee
+        self.layout.active = eevee_settings(context).use_raytracing
+        props = eevee_settings(context)
         self.layout.prop(props, "use_fast_gi", text="")
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
-        options = scene.eevee.ray_tracing_options
+        props = eevee_settings(context)
+        options = eevee_settings(context).ray_tracing_options
 
         layout = self.layout
         layout.use_property_split = True
@@ -507,26 +512,26 @@ class RENDER_PT_eevee_denoise(RenderButtonsPanel, Panel):
     bl_label = "Denoising"
     bl_options = {'DEFAULT_CLOSED'}
     bl_parent_id = "RENDER_PT_eevee_raytracing"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
         return (context.engine in cls.COMPAT_ENGINES)
 
     def draw_header(self, context):
-        self.layout.active = context.scene.eevee.use_raytracing
-        props = context.scene.eevee.ray_tracing_options
+        self.layout.active = eevee_settings(context).use_raytracing
+        props = eevee_settings(context).ray_tracing_options
         self.layout.prop(props, "use_denoise", text="")
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout = self.layout
         layout.active = props.use_raytracing
         layout.use_property_split = True
         layout.use_property_decorate = False
-        props = context.scene.eevee.ray_tracing_options
+        props = eevee_settings(context).ray_tracing_options
 
         col = layout.column(align=True)
 
@@ -546,7 +551,7 @@ class RENDER_PT_eevee_denoise(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_light_paths(RenderButtonsPanel, Panel):
     bl_label = "Light Paths"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -559,7 +564,7 @@ class RENDER_PT_eevee_light_paths(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_clamping(RenderButtonsPanel, Panel):
     bl_label = "Clamping"
     bl_parent_id = "RENDER_PT_eevee_light_paths"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -572,7 +577,7 @@ class RENDER_PT_eevee_clamping(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_clamping_surface(RenderButtonsPanel, Panel):
     bl_label = "Surface"
     bl_parent_id = "RENDER_PT_eevee_clamping"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -583,7 +588,7 @@ class RENDER_PT_eevee_clamping_surface(RenderButtonsPanel, Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column(align=True)
         col.prop(props, "clamp_surface_direct", text="Direct Light")
@@ -593,7 +598,7 @@ class RENDER_PT_eevee_clamping_surface(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_clamping_volume(RenderButtonsPanel, Panel):
     bl_label = "Volume"
     bl_parent_id = "RENDER_PT_eevee_clamping"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -604,7 +609,7 @@ class RENDER_PT_eevee_clamping_volume(RenderButtonsPanel, Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column(align=True)
         col.prop(props, "clamp_volume_direct", text="Direct Light")
@@ -614,7 +619,7 @@ class RENDER_PT_eevee_clamping_volume(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_light_paths_intensity(RenderButtonsPanel, Panel):
     bl_label = "Intensity"
     bl_parent_id = "RENDER_PT_eevee_light_paths"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -625,7 +630,7 @@ class RENDER_PT_eevee_light_paths_intensity(RenderButtonsPanel, Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column(align=True)
         col.prop(props, "direct_light_intensity", text="Direct Light")
@@ -636,7 +641,7 @@ class RENDER_PT_eevee_sampling_shadows(RenderButtonsPanel, Panel):
     bl_label = "Shadows"
     bl_parent_id = "RENDER_PT_eevee_sampling"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -644,12 +649,12 @@ class RENDER_PT_eevee_sampling_shadows(RenderButtonsPanel, Panel):
 
     def draw_header(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
         self.layout.prop(props, "use_shadows", text="")
 
     def draw(self, context):
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout = self.layout
         layout.active = props.use_shadows
@@ -674,7 +679,7 @@ class RENDER_PT_eevee_sampling_shadows(RenderButtonsPanel, Panel):
 
 class RENDER_PT_eevee_sampling(RenderButtonsPanel, Panel):
     bl_label = "Sampling"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -687,7 +692,7 @@ class RENDER_PT_eevee_sampling(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_sampling_viewport(RenderButtonsPanel, Panel):
     bl_label = "Viewport"
     bl_parent_id = "RENDER_PT_eevee_sampling"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -699,7 +704,7 @@ class RENDER_PT_eevee_sampling_viewport(RenderButtonsPanel, Panel):
         layout.use_property_decorate = False
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column()
         col.prop(props, "taa_samples", text="Samples")
@@ -712,7 +717,7 @@ class RENDER_PT_eevee_sampling_viewport(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_sampling_render(RenderButtonsPanel, Panel):
     bl_label = "Render"
     bl_parent_id = "RENDER_PT_eevee_sampling"
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -724,7 +729,7 @@ class RENDER_PT_eevee_sampling_render(RenderButtonsPanel, Panel):
         layout.use_property_decorate = False
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column(align=True)
         col.prop(props, "taa_render_samples", text="Samples")
@@ -736,7 +741,7 @@ class RENDER_PT_eevee_sampling_advanced(RenderButtonsPanel, Panel):
     bl_label = "Advanced"
     bl_parent_id = "RENDER_PT_eevee_sampling"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -748,7 +753,7 @@ class RENDER_PT_eevee_sampling_advanced(RenderButtonsPanel, Panel):
         layout.use_property_decorate = False
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column()
         col.prop(props, "light_threshold")
@@ -757,7 +762,7 @@ class RENDER_PT_eevee_sampling_advanced(RenderButtonsPanel, Panel):
 class RENDER_PT_eevee_film(RenderButtonsPanel, Panel):
     bl_label = "Film"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -769,7 +774,7 @@ class RENDER_PT_eevee_film(RenderButtonsPanel, Panel):
 
         scene = context.scene
         rd = scene.render
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column()
         col.prop(rd, "filter_size")
@@ -799,7 +804,7 @@ def draw_curves_settings(self, context):
 class RENDER_PT_eevee_hair(RenderButtonsPanel, Panel):
     bl_label = "Curves"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_WORKBENCH'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS', 'BLENDER_WORKBENCH'}
 
     @classmethod
     def poll(cls, context):
@@ -814,6 +819,7 @@ class RENDER_PT_eevee_performance(RenderButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -874,6 +880,7 @@ class RENDER_PT_eevee_performance_compositor(RenderButtonsPanel, CompositorPerfo
     bl_parent_id = "RENDER_PT_eevee_performance"
     COMPAT_ENGINES = {
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -885,6 +892,7 @@ class RENDER_PT_eevee_performance_compositor_denoise_settings(
     bl_parent_id = "RENDER_PT_eevee_performance_compositor"
     COMPAT_ENGINES = {
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -893,7 +901,7 @@ class RENDER_PT_eevee_performance_memory(RenderButtonsPanel, Panel):
     bl_label = "Memory"
     bl_parent_id = "RENDER_PT_eevee_performance"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -905,7 +913,7 @@ class RENDER_PT_eevee_performance_memory(RenderButtonsPanel, Panel):
         layout.use_property_decorate = False
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         layout.prop(props, "shadow_pool_size", text="Shadow Pool")
         layout.prop(props, "gi_irradiance_pool_size", text="Light Probes Volume Pool")
@@ -915,7 +923,7 @@ class RENDER_PT_eevee_performance_viewport(RenderButtonsPanel, Panel):
     bl_label = "Viewport"
     bl_parent_id = "RENDER_PT_eevee_performance"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -941,6 +949,7 @@ class RENDER_PT_gpencil(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -959,6 +968,7 @@ class RENDER_PT_grease_pencil_viewport(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -981,6 +991,7 @@ class RENDER_PT_grease_pencil_render(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -1082,6 +1093,7 @@ class RENDER_PT_simplify(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -1099,6 +1111,7 @@ class RENDER_PT_simplify_viewport(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -1131,6 +1144,7 @@ class RENDER_PT_simplify_render(RenderButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -1157,6 +1171,7 @@ class RENDER_PT_simplify_greasepencil(RenderButtonsPanel, Panel, GreasePencilSim
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
     bl_options = {'DEFAULT_CLOSED'}

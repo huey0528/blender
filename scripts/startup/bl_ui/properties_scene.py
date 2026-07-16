@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import bpy
+from bl_ui.utils import eevee_settings
 from bpy.types import (
     Panel,
     UIList,
@@ -425,7 +426,7 @@ class SCENE_PT_rigid_body_field_weights(RigidBodySubPanel, Panel):
 class SCENE_PT_eevee_light_probes(SceneButtonsPanel, Panel):
     bl_label = "Light Probes"
     bl_options = {'DEFAULT_CLOSED'}
-    COMPAT_ENGINES = {'BLENDER_EEVEE'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE', 'BLENDER_EEVEE_PLUS'}
 
     @classmethod
     def poll(cls, context):
@@ -437,7 +438,7 @@ class SCENE_PT_eevee_light_probes(SceneButtonsPanel, Panel):
         layout.use_property_decorate = False  # No animation.
 
         scene = context.scene
-        props = scene.eevee
+        props = eevee_settings(context)
 
         col = layout.column()
 

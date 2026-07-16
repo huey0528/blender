@@ -123,6 +123,39 @@ set(SRC
   engines/eevee/eevee_view.cc
   engines/eevee/eevee_volume.cc
   engines/eevee/eevee_world.cc
+
+  engines/eevee_plus/eevee_plus_ambient_occlusion.cc
+  engines/eevee_plus/eevee_plus_camera.cc
+  engines/eevee_plus/eevee_plus_cryptomatte.cc
+  engines/eevee_plus/eevee_plus_depth_of_field.cc
+  engines/eevee_plus/eevee_plus_engine.cc
+  engines/eevee_plus/eevee_plus_film.cc
+  engines/eevee_plus/eevee_plus_gaussian.cc
+  engines/eevee_plus/eevee_plus_hizbuffer.cc
+  engines/eevee_plus/eevee_plus_instance.cc
+  engines/eevee_plus/eevee_plus_light.cc
+  engines/eevee_plus/eevee_plus_lightcache.cc
+  engines/eevee_plus/eevee_plus_lightprobe.cc
+  engines/eevee_plus/eevee_plus_lightprobe_planar.cc
+  engines/eevee_plus/eevee_plus_lightprobe_sphere.cc
+  engines/eevee_plus/eevee_plus_lightprobe_volume.cc
+  engines/eevee_plus/eevee_plus_lookdev.cc
+  engines/eevee_plus/eevee_plus_lut.cc
+  engines/eevee_plus/eevee_plus_material.cc
+  engines/eevee_plus/eevee_plus_motion_blur.cc
+  engines/eevee_plus/eevee_plus_pipeline.cc
+  engines/eevee_plus/eevee_plus_precompute.cc
+  engines/eevee_plus/eevee_plus_raytrace.cc
+  engines/eevee_plus/eevee_plus_renderbuffers.cc
+  engines/eevee_plus/eevee_plus_sampling.cc
+  engines/eevee_plus/eevee_plus_shader.cc
+  engines/eevee_plus/eevee_plus_shadow.cc
+  engines/eevee_plus/eevee_plus_subsurface.cc
+  engines/eevee_plus/eevee_plus_sync.cc
+  engines/eevee_plus/eevee_plus_velocity.cc
+  engines/eevee_plus/eevee_plus_view.cc
+  engines/eevee_plus/eevee_plus_volume.cc
+  engines/eevee_plus/eevee_plus_world.cc
   engines/workbench/workbench_effect_antialiasing.cc
   engines/workbench/workbench_effect_cavity.cc
   engines/workbench/workbench_effect_dof.cc
@@ -220,6 +253,41 @@ set(SRC
   engines/eevee/eevee_view.hh
   engines/eevee/eevee_volume.hh
   engines/eevee/eevee_world.hh
+
+  engines/eevee_plus/eevee_plus_ambient_occlusion.hh
+  engines/eevee_plus/eevee_plus_camera.hh
+  engines/eevee_plus/eevee_plus_cryptomatte.hh
+  engines/eevee_plus/eevee_plus_depth_of_field.hh
+  engines/eevee_plus/eevee_plus_engine.h
+  engines/eevee_plus/eevee_plus_film.hh
+  engines/eevee_plus/eevee_plus_gaussian.hh
+  engines/eevee_plus/eevee_plus_gaussian_shared.hh
+  engines/eevee_plus/eevee_plus_gbuffer.hh
+  engines/eevee_plus/eevee_plus_hizbuffer.hh
+  engines/eevee_plus/eevee_plus_instance.hh
+  engines/eevee_plus/eevee_plus_light.hh
+  engines/eevee_plus/eevee_plus_lightcache.hh
+  engines/eevee_plus/eevee_plus_lightprobe.hh
+  engines/eevee_plus/eevee_plus_lightprobe_planar.hh
+  engines/eevee_plus/eevee_plus_lightprobe_sphere.hh
+  engines/eevee_plus/eevee_plus_lightprobe_volume.hh
+  engines/eevee_plus/eevee_plus_lookdev.hh
+  engines/eevee_plus/eevee_plus_lut.hh
+  engines/eevee_plus/eevee_plus_material.hh
+  engines/eevee_plus/eevee_plus_motion_blur.hh
+  engines/eevee_plus/eevee_plus_pipeline.hh
+  engines/eevee_plus/eevee_plus_precompute.hh
+  engines/eevee_plus/eevee_plus_raytrace.hh
+  engines/eevee_plus/eevee_plus_renderbuffers.hh
+  engines/eevee_plus/eevee_plus_sampling.hh
+  engines/eevee_plus/eevee_plus_shader.hh
+  engines/eevee_plus/eevee_plus_shadow.hh
+  engines/eevee_plus/eevee_plus_subsurface.hh
+  engines/eevee_plus/eevee_plus_sync.hh
+  engines/eevee_plus/eevee_plus_velocity.hh
+  engines/eevee_plus/eevee_plus_view.hh
+  engines/eevee_plus/eevee_plus_volume.hh
+  engines/eevee_plus/eevee_plus_world.hh
   engines/external/external_engine.h
   engines/gpencil/gpencil_engine.hh
   engines/gpencil/gpencil_engine_private.hh
@@ -325,6 +393,10 @@ set(GLSL_SRC
   engines/eevee/shaders/infos/eevee_common_infos.hh
   engines/eevee/shaders/infos/eevee_geom_infos.hh
   engines/eevee/shaders/infos/eevee_nodetree_infos.hh
+
+  engines/eevee_plus/shaders/infos/eevee_plus_common_infos.hh
+  engines/eevee_plus/shaders/infos/eevee_plus_geom_infos.hh
+  engines/eevee_plus/shaders/infos/eevee_plus_nodetree_infos.hh
 
   engines/image/shaders/infos/engine_image_infos.hh
 
@@ -488,6 +560,138 @@ set(GLSL_SRC
   engines/eevee/shaders/eevee_volume.bsl.hh
   engines/eevee/shaders/eevee_volume_lib.bsl.hh
 
+  engines/eevee_plus/shaders/eevee_plus_attributes_curves_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_attributes_mesh_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_attributes_pointcloud_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_attributes_volume_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_attributes_world_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_bxdf.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_bxdf_diffuse.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_bxdf_lut.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_bxdf_lut_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_bxdf_microfacet.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_bxdf_types.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_camera_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_closure.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_colorspace_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_cryptomatte.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_cryptomatte_sort.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_debug.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_deferred_eval.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_deferred_combine.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_deferred_thickness_amend.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_deferred_tile_classify.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_accumulator.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_bokeh_lut.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_filter.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_gather.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_resolve.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_scatter.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_setup.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_depth_of_field_tiles.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_film.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_filter.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_forward_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_forward_resolve.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gaussian.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gaussian_sort.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gbuffer_types.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gbuffer_read.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gbuffer_write.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_curves.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_mesh.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_pointcloud.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_types_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_volume.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_geom_world.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_hiz.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_hiz_update.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_fast_gi.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_culling.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_shape_display.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_shadow_setup.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_data.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_eval.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_iter.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_light_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_display.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_plane.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_sphere.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_sphere_bake.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_sphere_culling.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_volume.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_volume_bake.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lightprobe_volume_load.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lookdev_copy_world.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_lookdev_display.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ltc_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ltc_lut_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_material_variants.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_motion_blur.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_nodetree_closures_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_nodetree_frag_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_nodetree_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_nodetree_type_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_nodetree_vert_lib.glsl
+  engines/eevee_plus/shaders/eevee_plus_occupancy_convert.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_occupancy_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_octahedron_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_pipeline.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_denoise.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_generate.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_tile.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_trace.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_trace_screen_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_ray_types_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_reverse_z_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_renderpass_clear.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_renderpass.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_sampling_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tracing.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_allocate.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_clear.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_defrag.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_free.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_mask.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_page_ops.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tag_update.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tag_usage.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tag_usage_transparent.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tilemap_amend.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tilemap_bounds.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tilemap_finalize.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tilemap_init.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_tilemap_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_shadow_visibility.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_spherical_harmonics.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_subsurface_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_subsurface.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_capture.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_deferred.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_depth.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_forward.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_hybrid.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_common.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_occupancy.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_shadow.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_volume.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surf_world.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surfel.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surfel_cluster.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surfel_light.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surfel_list.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_surfel_ray.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_thickness_lib.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_transparency.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_uniform.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_utility_tx.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_velocity.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_volume.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_volume_lib.bsl.hh
+
   engines/eevee/eevee_camera_shared.hh
   engines/eevee/eevee_debug_shared.hh
   engines/eevee/eevee_defines.hh
@@ -508,6 +712,28 @@ set(GLSL_SRC
   engines/eevee/eevee_uniform_shared.hh
   engines/eevee/eevee_velocity_shared.hh
   engines/eevee/eevee_volume_shared.hh
+
+  engines/eevee_plus/eevee_plus_camera_shared.hh
+  engines/eevee_plus/eevee_plus_debug_shared.hh
+  engines/eevee_plus/eevee_plus_defines.hh
+  engines/eevee_plus/eevee_plus_depth_of_field_shared.hh
+  engines/eevee_plus/eevee_plus_film_shared.hh
+  engines/eevee_plus/eevee_plus_gaussian_shared.hh
+  engines/eevee_plus/eevee_plus_hizbuffer_shared.hh
+  engines/eevee_plus/eevee_plus_light_shared.hh
+  engines/eevee_plus/eevee_plus_lightprobe_shared.hh
+  # engines/eevee_plus/eevee_plus_material_shared.hh  # Excluded (shared).
+  engines/eevee_plus/eevee_plus_motion_blur_shared.hh
+  engines/eevee_plus/eevee_plus_precompute_shared.hh
+  engines/eevee_plus/eevee_plus_raytrace_shared.hh
+  engines/eevee_plus/eevee_plus_renderbuffers_shared.hh
+  engines/eevee_plus/eevee_plus_sampling_shared.hh
+  engines/eevee_plus/eevee_plus_shadow_shared.hh
+  engines/eevee_plus/eevee_plus_subsurface_shared.hh
+  engines/eevee_plus/eevee_plus_transform.hh
+  engines/eevee_plus/eevee_plus_uniform_shared.hh
+  engines/eevee_plus/eevee_plus_velocity_shared.hh
+  engines/eevee_plus/eevee_plus_volume_shared.hh
 
   engines/workbench/shaders/workbench_cavity.bsl.hh
   engines/workbench/shaders/workbench_common.bsl.hh
@@ -762,6 +988,12 @@ set(GLSL_SRC_TEST
   engines/eevee/shaders/eevee_test_fast_gi.bsl.hh
   engines/eevee/shaders/eevee_test_shadow.bsl.hh
   engines/eevee/shaders/eevee_test_occupancy.bsl.hh
+
+  engines/eevee_plus/shaders/eevee_plus_test_gbuffer_closure.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_test_gbuffer_normal.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_test_fast_gi.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_test_shadow.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_test_occupancy.bsl.hh
 )
 
 if(WITH_GTESTS)
@@ -786,6 +1018,10 @@ set(GLSL_INC
   engines/eevee
   engines/eevee/shaders
   engines/eevee/shaders/infos
+
+  engines/eevee_plus
+  engines/eevee_plus/shaders
+  engines/eevee_plus/shaders/infos
   engines/overlay
   engines/overlay/shaders
   engines/overlay/shaders/infos

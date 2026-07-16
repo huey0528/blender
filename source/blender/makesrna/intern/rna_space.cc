@@ -1705,7 +1705,8 @@ static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   const bool aov_available = BKE_view_layer_has_valid_aov(view_layer);
-  const bool eevee_active = STREQ(scene->r.engine, "BLENDER_EEVEE");
+  const bool eevee_active = STREQ(scene->r.engine, "BLENDER_EEVEE") ||
+                            STREQ(scene->r.engine, "BLENDER_EEVEE_PLUS");
 
   int totitem = 0;
   EnumPropertyItem *result = nullptr;

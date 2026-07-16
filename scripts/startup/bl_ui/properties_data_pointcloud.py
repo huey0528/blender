@@ -24,6 +24,7 @@ class DATA_PT_context_pointcloud(DataButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -38,6 +39,10 @@ class DATA_PT_context_pointcloud(DataButtonsPanel, Panel):
             layout.template_ID(ob, "data")
         elif pointcloud:
             layout.template_ID(space, "pin_id")
+
+        if pointcloud:
+            layout.use_property_split = True
+            layout.prop(pointcloud, "use_gaussian_splats")
 
 
 class POINTCLOUD_MT_attribute_context_menu(Menu):
@@ -121,6 +126,7 @@ class DATA_PT_pointcloud_attributes(DataButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
 
@@ -154,6 +160,7 @@ class DATA_PT_custom_props_pointcloud(DataButtonsPanel, PropertyPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
+        'BLENDER_EEVEE_PLUS',
         'BLENDER_WORKBENCH',
     }
     _context_path = "object.data"
