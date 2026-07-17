@@ -144,6 +144,13 @@ bool GaussianSplatModule::pack_object(GaussianSplatObject &object, const ObjectR
 
 void GaussianSplatModule::begin_sync()
 {
+  const SceneEEVEEPlus &sce_eevee = inst_.scene->eevee_plus;
+  /* A huge factor effectively disables the projected-size cull. The frustum and behind-camera culls
+   * in the keygen stay unconditional. */
+  max_size_factor_ = (sce_eevee.gaussian_flag & GAUSSIAN_SPLATS_SIZE_CULL) ?
+                         clamp_f(sce_eevee.gaussian_max_splat_size, 0.01f, 1.0f) :
+                         1.0e9f;
+
   for (std::unique_ptr<GaussianSplatObject> &object : splat_map_.values()) {
     object->used = false;
   }
@@ -215,7 +222,10 @@ void GaussianSplatModule::end_sync()
     sub.bind_ssbo("sorted_index_buf", &object.sorted_index);
     sub.bind_ssbo("sh_rest_buf", &object.sh_rest);
     sub.push_constant("splat_count", object.splat_count);
-    sub.push_constant("sh_degree", object.sh_degree);
+    /* Clamp the SH degree present on the object to the scene's maximum (lower = cheaper, flatter
+     * view-dependent color). */
+    sub.push_constant("sh_degree",
+                      min_ii(object.sh_degree, inst_.scene->eevee_plus.gaussian_sh_degree));
     sub.draw_procedural_indirect(GPU_PRIM_TRIS, object.draw_command);
     active_object_count_++;
     max_splat_count = max_ii(max_splat_count, object.splat_count);
@@ -335,7 +345,8 @@ void GaussianSplatModule::render(View &view, Framebuffer &fb)
                             math::length_squared(view_position - last_sort_position_) >
                                 position_eps ||
                             math::length_squared(view_forward - last_sort_forward_) > forward_eps ||
-                            viewport_size_ != last_sort_extent_;
+                            viewport_size_ != last_sort_extent_ ||
+                            max_size_factor_ != last_max_size_factor_;
 
   if (view_changed) {
     /* Reset each object's indirect draw command; keygen re-accumulates `vertex_len` from the
@@ -353,6 +364,7 @@ void GaussianSplatModule::render(View &view, Framebuffer &fb)
     last_sort_position_ = view_position;
     last_sort_forward_ = view_forward;
     last_sort_extent_ = viewport_size_;
+    last_max_size_factor_ = max_size_factor_;
     needs_first_sort_ = false;
   }
 

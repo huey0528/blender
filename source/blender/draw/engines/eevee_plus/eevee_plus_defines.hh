@@ -312,8 +312,9 @@
 #define GAUSSIAN_RADIX_BITS 8
 #define GAUSSIAN_RADIX_BINS 256
 #define GAUSSIAN_RADIX_PASSES 4
-/* Quad half-extent in standard deviations. Shared by the draw (quad sizing) and the cull (bounding
- * radius) so the cull never discards a splat the draw would have shown. */
+/* Conservative quad half-extent in standard deviations, used by the cull's bounding radius. The
+ * draw sizes its quad adaptively per splat (sqrt(2*ln(255*opacity)) <= ~3.33 <= this), so this stays
+ * an upper bound and the cull never discards a splat the draw would have shown. */
 #define GAUSSIAN_QUAD_EXTENT_SIGMA 3.5f
 /* Default projected-size cull factor: discard splats whose projected radius exceeds this fraction
  * of the smaller viewport dimension (a push constant so a scene property can drive it later). */

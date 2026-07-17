@@ -9263,6 +9263,34 @@ static void rna_def_scene_eevee_plus(BlenderRNA *brna)
       prop, "Shadows Resolution Scale", "Resolution percentage of shadow maps");
   RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   RNA_def_property_update(prop, 0, "rna_SceneEEVEE_shadow_resolution_update");
+
+  /* Gaussian Splatting */
+  prop = RNA_def_property(srna, "use_gaussian_size_cull", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "gaussian_flag", GAUSSIAN_SPLATS_SIZE_CULL);
+  RNA_def_property_ui_text(prop,
+                           "Size Culling",
+                           "Discard splats whose projected size exceeds the maximum splat size "
+                           "(removes pathological giant splats)");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_max_splat_size", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, 0.01f, 1.0f);
+  RNA_def_property_ui_text(prop,
+                           "Max Splat Size",
+                           "Maximum projected splat radius as a fraction of the smaller viewport "
+                           "dimension");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_sh_degree", PROP_INT, PROP_NONE);
+  RNA_def_property_range(prop, 0, 3);
+  RNA_def_property_ui_text(prop,
+                           "SH Degree",
+                           "Maximum spherical harmonics degree used for view-dependent splat "
+                           "color");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 }
 
 static void rna_def_scene_gpencil(BlenderRNA *brna)

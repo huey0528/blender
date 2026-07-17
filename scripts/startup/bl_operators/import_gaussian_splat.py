@@ -23,6 +23,8 @@ from bpy.types import Operator
 from bpy.props import (
     StringProperty,
     EnumProperty,
+    BoolProperty,
+    FloatProperty,
 )
 from bpy_extras.io_utils import ImportHelper
 
@@ -45,6 +47,9 @@ _PLY_TYPE_TO_NP = {
 # Number of SH "rest" coefficients (per colour channel) kept per degree.
 # deg0 keeps none; every added band contributes 2*l+1 coefficients.
 _SH_REST_PER_DEGREE = {0: 0, 1: 3, 2: 8, 3: 15}
+
+# Name of the shared Geometry Nodes cleanup group (see ensure_gs_cleanup_node_group).
+_CLEANUP_GROUP_NAME = "GS Cleanup"
 
 
 def _parse_ply_header(f):
@@ -151,6 +156,117 @@ def _load_gaussian_ply(filepath):
     return result
 
 
+def _enabled_socket(sockets, name):
+    """Return the first *enabled* socket named *name*.
+
+    Nodes like Named Attribute / Compare carry several same-named sockets (one
+    per data type); only the one matching the node's data_type is enabled.
+    """
+    for socket in sockets:
+        if socket.name == name and socket.enabled:
+            return socket
+    return sockets[name]
+
+
+def ensure_gs_cleanup_node_group():
+    """Return (creating if needed) the shared "GS Cleanup" Geometry Nodes group.
+
+    The group removes obvious splat garbage non-destructively: points whose
+    largest scale component exceeds a threshold (blown-up "spike" splats) or,
+    optionally, whose opacity is below a threshold (near-invisible noise). Both
+    thresholds are exposed as modifier inputs so the user can tune them after
+    import; Min Opacity defaults to 0.0 (that branch disabled).
+
+    Delete Geometry preserves the remaining points' attributes, so the engine's
+    gs_* reads are unaffected -- it consumes the modifier-evaluated pointcloud.
+    """
+    existing = bpy.data.node_groups.get(_CLEANUP_GROUP_NAME)
+    if existing is not None and existing.bl_idname == 'GeometryNodeTree':
+        return existing
+
+    group = bpy.data.node_groups.new(_CLEANUP_GROUP_NAME, 'GeometryNodeTree')
+    group.is_modifier = True
+
+    iface = group.interface
+    iface.new_socket("Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+    iface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+
+    s_max_scale = iface.new_socket("Max Scale", in_out='INPUT', socket_type='NodeSocketFloat')
+    s_max_scale.default_value = 0.3
+    s_max_scale.min_value = 0.0
+
+    s_min_op = iface.new_socket("Min Opacity", in_out='INPUT', socket_type='NodeSocketFloat')
+    s_min_op.default_value = 0.0
+    s_min_op.min_value = 0.0
+    s_min_op.max_value = 1.0
+
+    nodes = group.nodes
+    links = group.links
+
+    n_in = nodes.new('NodeGroupInput')
+    n_in.location = (-600, 0)
+    n_out = nodes.new('NodeGroupOutput')
+    n_out.location = (600, 0)
+
+    # Low opacity -> delete.  opacity < Min Opacity
+    n_op = nodes.new('GeometryNodeInputNamedAttribute')
+    n_op.data_type = 'FLOAT'
+    n_op.inputs["Name"].default_value = "gs_opacity"
+    n_op.location = (-400, 200)
+
+    n_op_cmp = nodes.new('FunctionNodeCompare')
+    n_op_cmp.data_type = 'FLOAT'
+    n_op_cmp.operation = 'LESS_THAN'
+    n_op_cmp.location = (-150, 200)
+    links.new(_enabled_socket(n_op.outputs, "Attribute"), _enabled_socket(n_op_cmp.inputs, "A"))
+    links.new(n_in.outputs["Min Opacity"], _enabled_socket(n_op_cmp.inputs, "B"))
+
+    # Oversized splat -> delete.  max(scale.xyz) > Max Scale
+    n_scale = nodes.new('GeometryNodeInputNamedAttribute')
+    n_scale.data_type = 'FLOAT_VECTOR'
+    n_scale.inputs["Name"].default_value = "gs_scale"
+    n_scale.location = (-400, -150)
+
+    n_sep = nodes.new('ShaderNodeSeparateXYZ')
+    n_sep.location = (-250, -150)
+    links.new(_enabled_socket(n_scale.outputs, "Attribute"), n_sep.inputs["Vector"])
+
+    n_max_xy = nodes.new('ShaderNodeMath')
+    n_max_xy.operation = 'MAXIMUM'
+    n_max_xy.location = (-100, -150)
+    links.new(n_sep.outputs["X"], n_max_xy.inputs[0])
+    links.new(n_sep.outputs["Y"], n_max_xy.inputs[1])
+
+    n_max_xyz = nodes.new('ShaderNodeMath')
+    n_max_xyz.operation = 'MAXIMUM'
+    n_max_xyz.location = (50, -150)
+    links.new(n_max_xy.outputs["Value"], n_max_xyz.inputs[0])
+    links.new(n_sep.outputs["Z"], n_max_xyz.inputs[1])
+
+    n_scale_cmp = nodes.new('FunctionNodeCompare')
+    n_scale_cmp.data_type = 'FLOAT'
+    n_scale_cmp.operation = 'GREATER_THAN'
+    n_scale_cmp.location = (200, -150)
+    links.new(n_max_xyz.outputs["Value"], _enabled_socket(n_scale_cmp.inputs, "A"))
+    links.new(n_in.outputs["Max Scale"], _enabled_socket(n_scale_cmp.inputs, "B"))
+
+    # Selection = low_opacity OR oversized.
+    n_or = nodes.new('FunctionNodeBooleanMath')
+    n_or.operation = 'OR'
+    n_or.location = (350, 50)
+    links.new(n_op_cmp.outputs["Result"], n_or.inputs[0])
+    links.new(n_scale_cmp.outputs["Result"], n_or.inputs[1])
+
+    n_del = nodes.new('GeometryNodeDeleteGeometry')
+    n_del.domain = 'POINT'
+    n_del.location = (450, 0)
+    links.new(n_in.outputs["Geometry"], n_del.inputs["Geometry"])
+    links.new(n_or.outputs[0], n_del.inputs["Selection"])
+    links.new(n_del.outputs["Geometry"], n_out.inputs["Geometry"])
+
+    return group
+
+
 class IMPORT_SCENE_OT_gaussian_splat(Operator, ImportHelper):
     """Import a 3D Gaussian Splatting checkpoint (.ply) as a point cloud"""
     bl_idname = "import_scene.gaussian_splat"
@@ -189,6 +305,31 @@ class IMPORT_SCENE_OT_gaussian_splat(Operator, ImportHelper):
         default='COLMAP',
     )
 
+    use_crop: BoolProperty(
+        name="Crop to Core",
+        description="Discard splats far outside the capture core (the sparse "
+                    "floater shell real captures leave around the scene)",
+        default=True,
+    )
+
+    crop_percentile: FloatProperty(
+        name="Crop Percentile",
+        description="Discard splats outside the [P, 100-P] position percentile "
+                    "box per axis",
+        default=1.0,
+        min=0.0,
+        max=10.0,
+        subtype='PERCENTAGE',
+    )
+
+    add_cleanup_modifier: BoolProperty(
+        name="Add Cleanup Modifier",
+        description="Add a non-destructive Geometry Nodes modifier that removes "
+                    "oversized and (optionally) low-opacity splats (thresholds "
+                    "editable on the modifier)",
+        default=False,
+    )
+
     def execute(self, context):
         import math
 
@@ -198,9 +339,32 @@ class IMPORT_SCENE_OT_gaussian_splat(Operator, ImportHelper):
             self.report({'ERROR'}, "Failed to import Gaussian Splat: {}".format(ex))
             return {'CANCELLED'}
 
+        loaded_count = fields["position"].shape[0]
+        if loaded_count == 0:
+            self.report({'ERROR'}, "Gaussian Splat file contains no points")
+            return {'CANCELLED'}
+
+        # Optional percentile crop: drop splats outside the per-axis
+        # [P, 100 - P] position box. Real captures leave a sparse floater shell
+        # far outside the capture core; this removes it without a manual bbox.
+        # A margin of 5% of the core box size is added on each side so the crop
+        # doesn't shave legit content sitting right at the percentile boundary.
+        if self.use_crop and self.crop_percentile > 0.0:
+            pos = fields["position"]
+            lo = np.percentile(pos, self.crop_percentile, axis=0)
+            hi = np.percentile(pos, 100.0 - self.crop_percentile, axis=0)
+            margin = 0.05 * (hi - lo)
+            lo = lo - margin
+            hi = hi + margin
+            mask = np.all((pos >= lo) & (pos <= hi), axis=1)
+            if mask.any():
+                fields = {key: value[mask] for key, value in fields.items()}
+            else:
+                self.report({'WARNING'}, "Crop removed all splats; keeping full set")
+
         count = fields["position"].shape[0]
         if count == 0:
-            self.report({'ERROR'}, "Gaussian Splat file contains no points")
+            self.report({'ERROR'}, "No Gaussian splats remain after cropping")
             return {'CANCELLED'}
 
         name = bpy.path.display_name_from_filepath(self.filepath)
@@ -278,6 +442,12 @@ class IMPORT_SCENE_OT_gaussian_splat(Operator, ImportHelper):
             # which is exactly Rx(-90 deg): Rx(-90) sends Y -> -Z and Z -> Y.
             obj.rotation_euler = (math.radians(-90.0), 0.0, 0.0)
 
+        # Optional non-destructive cleanup filter modifier.
+        if self.add_cleanup_modifier:
+            group = ensure_gs_cleanup_node_group()
+            modifier = obj.modifiers.new(name="GS Cleanup", type='NODES')
+            modifier.node_group = group
+
         collection = context.collection
         collection.objects.link(obj)
 
@@ -287,8 +457,35 @@ class IMPORT_SCENE_OT_gaussian_splat(Operator, ImportHelper):
         obj.select_set(True)
         context.view_layer.objects.active = obj
 
-        self.report({'INFO'}, "Imported {} Gaussian splats".format(count))
+        if count != loaded_count:
+            self.report(
+                {'INFO'},
+                "Imported {} Gaussian splats ({} cropped)".format(
+                    count, loaded_count - count),
+            )
+        else:
+            self.report({'INFO'}, "Imported {} Gaussian splats".format(count))
         return {'FINISHED'}
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        col = layout.column(align=True)
+        col.prop(self, "sh_degree")
+        col.prop(self, "axis_convention")
+
+        layout.separator()
+
+        col = layout.column(align=True)
+        col.prop(self, "use_crop")
+        sub = col.column(align=True)
+        sub.active = self.use_crop
+        sub.prop(self, "crop_percentile")
+
+        layout.separator()
+        layout.prop(self, "add_cleanup_modifier")
 
 
 classes = (

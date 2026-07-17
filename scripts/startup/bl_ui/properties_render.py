@@ -759,6 +759,32 @@ class RENDER_PT_eevee_sampling_advanced(RenderButtonsPanel, Panel):
         col.prop(props, "light_threshold")
 
 
+class RENDER_PT_eevee_plus_gaussian_splats(RenderButtonsPanel, Panel):
+    bl_label = "Gaussian Splatting"
+    # EEVEE Plus exclusive; must not appear for plain EEVEE.
+    COMPAT_ENGINES = {'BLENDER_EEVEE_PLUS'}
+
+    @classmethod
+    def poll(cls, context):
+        return (context.engine in cls.COMPAT_ENGINES)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        props = context.scene.eevee_plus
+
+        col = layout.column()
+        col.prop(props, "use_gaussian_size_cull")
+
+        sub = col.column()
+        sub.active = props.use_gaussian_size_cull
+        sub.prop(props, "gaussian_max_splat_size")
+
+        col.prop(props, "gaussian_sh_degree")
+
+
 class RENDER_PT_eevee_film(RenderButtonsPanel, Panel):
     bl_label = "Film"
     bl_options = {'DEFAULT_CLOSED'}
@@ -1203,6 +1229,7 @@ classes = (
     RENDER_PT_eevee_sampling_render,
     RENDER_PT_eevee_sampling_shadows,
     RENDER_PT_eevee_sampling_advanced,
+    RENDER_PT_eevee_plus_gaussian_splats,
     RENDER_PT_eevee_light_paths,
     RENDER_PT_eevee_clamping,
     RENDER_PT_eevee_clamping_surface,

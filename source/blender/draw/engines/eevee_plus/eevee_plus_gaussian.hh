@@ -107,12 +107,18 @@ class GaussianSplatModule {
   float3 last_sort_position_ = float3(0.0f);
   float3 last_sort_forward_ = float3(0.0f);
   float2 last_sort_extent_ = float2(0.0f);
+  /** Projected-size cull factor at the last sort. A change re-triggers the cull (and re-sort) even
+   * when the view is unchanged, so adjusting the setting takes effect immediately. */
+  float last_max_size_factor_ = -1.0f;
   bool needs_first_sort_ = true;
 
   /** Render-buffer resolution in pixels. Pushed to the shader, refreshed at #render. */
   float2 viewport_size_ = float2(0.0f);
-  /** Projected-size cull factor (fraction of the smaller viewport dimension). Pushed to keygen. */
-  float max_size_factor_ = GAUSSIAN_CULL_MAX_SIZE_FACTOR;
+  /** Projected-size cull factor (fraction of the smaller viewport dimension). Refreshed from the
+   * scene's Gaussian Splatting settings each #begin_sync and pushed to the keygen; a huge value
+   * disables the cull. Initialized to the DNA default (#SceneEEVEEPlus::gaussian_max_splat_size)
+   * until the first sync overwrites it. */
+  float max_size_factor_ = 0.5f;
 
  public:
   GaussianSplatModule(Instance &inst) : inst_(inst) {};

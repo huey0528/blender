@@ -2736,6 +2736,11 @@ struct SceneEEVEE {
  * Mirrors #SceneEEVEE so both engines can be tuned independently.
  * Shares #eSceneEEVEE_Flag, #FastGI_Method and #RaytraceEEVEE with #SceneEEVEE.
  */
+/** #SceneEEVEEPlus::gaussian_flag */
+enum eSceneEEVEEPlus_GaussianFlag : int {
+  GAUSSIAN_SPLATS_SIZE_CULL = (1 << 0),
+};
+
 struct SceneEEVEEPlus {
   DNA_DEFINE_CXX_METHODS(SceneEEVEEPlus)
 
@@ -2806,6 +2811,14 @@ struct SceneEEVEEPlus {
 
   float overscan = 3.0f;
   float light_threshold = 0.01f;
+
+  /* Gaussian Splatting (EEVEE Plus). */
+  int gaussian_flag = GAUSSIAN_SPLATS_SIZE_CULL;
+  /** Projected-radius cap as a fraction of the smaller viewport dimension. */
+  float gaussian_max_splat_size = 0.5f;
+  /** Maximum spherical harmonics degree evaluated (0..3). */
+  int gaussian_sh_degree = 3;
+  char _pad2[4] = {};
 };
 
 struct SceneGpencil {

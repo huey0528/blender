@@ -44,11 +44,6 @@ constexpr float SH_C3_4 = -0.4570457994644658f;
 constexpr float SH_C3_5 = 1.445305721320277f;
 constexpr float SH_C3_6 = -0.5900435899266435f;
 
-/* Half-extent of the procedural quad in standard deviations (#GAUSSIAN_QUAD_EXTENT_SIGMA, shared
- * with the cull pass). `exp(-0.5 * 3.5^2) < 1/255` so the fragment discard threshold is reached
- * inside the quad. */
-constexpr float QUAD_EXTENT_SIGMA = GAUSSIAN_QUAD_EXTENT_SIGMA;
-
 struct VertOut {
   /* Screen-space center of the splat, in render-buffer pixels. */
   [[flat]] float2 center_px;
@@ -177,8 +172,21 @@ void vert_main([[resource_table]] const Resources &srt,
   float lambda2 = mid - delta;
   float2 major_dir = normalize(float2(cov_xy, lambda1 - cov_xx));
   float2 minor_dir = float2(major_dir.y, -major_dir.x);
-  float2 axis1 = min(QUAD_EXTENT_SIGMA * sqrt(lambda1), 1024.0f) * major_dir;
-  float2 axis2 = min(QUAD_EXTENT_SIGMA * sqrt(max(lambda2, 0.0f)), 1024.0f) * minor_dir;
+
+  /* Adaptive quad extent in standard deviations. The fragment keeps a pixel while
+   * `alpha = opacity * exp(-d^2 / 2) >= 1/255`, i.e. out to `d = sqrt(2 * ln(255 * opacity))`. Sizing
+   * the quad to that radius is lossless w.r.t. the 1/255 discard (trimmed pixels are sub-cutoff and
+   * discarded anyway) while cutting overdraw for the many low-opacity splats. Clamped to
+   * [0.5, GAUSSIAN_QUAD_EXTENT_SIGMA]: the floor keeps a tiny quad from missing its own center pixel
+   * (and guards `ln` precision near the cutoff), the ceiling caps a malformed opacity > 1. Splats at
+   * or below the 1/255 cutoff everywhere (255 * opacity <= 1) degenerate to nothing. */
+  float opacity = splat.position_opacity.w;
+  float extent_sigma = 0.0f;
+  if (255.0f * opacity > 1.0f) {
+    extent_sigma = clamp(sqrt(2.0f * log(255.0f * opacity)), 0.5f, GAUSSIAN_QUAD_EXTENT_SIGMA);
+  }
+  float2 axis1 = min(extent_sigma * sqrt(lambda1), 1024.0f) * major_dir;
+  float2 axis2 = min(extent_sigma * sqrt(max(lambda2, 0.0f)), 1024.0f) * minor_dir;
 
   float3 center_ndc = center_clip.xyz / center_clip.w;
   v_out.center_px = (center_ndc.xy * 0.5f + 0.5f) * srt.viewport_size;
@@ -236,7 +244,7 @@ void vert_main([[resource_table]] const Resources &srt,
    * negatives never reach the pow; values >1 are legal HDR-ish SH and the piecewise EOTF extends
    * fine, so we do not clamp above. */
   v_out.color = srgb_to_linear_rgb(v_out.color);
-  v_out.opacity = splat.position_opacity.w;
+  v_out.opacity = opacity;
 
   out_position = reverse_z::transform(float4(corner_ndc, center_ndc.z, 1.0f));
 }

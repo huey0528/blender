@@ -101,6 +101,17 @@ void blo_do_versions_530(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 6)) {
+    /* Gaussian splatting settings are new, so they read back as zero. A zero
+     * #SceneEEVEEPlus::gaussian_max_splat_size would cull every splat, so restore the DNA
+     * defaults for the new fields on every scene. */
+    for (Scene &scene : bmain->scenes) {
+      scene.eevee_plus.gaussian_flag = GAUSSIAN_SPLATS_SIZE_CULL;
+      scene.eevee_plus.gaussian_max_splat_size = 0.5f;
+      scene.eevee_plus.gaussian_sh_degree = 3;
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
