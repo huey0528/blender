@@ -312,6 +312,12 @@
 #define GAUSSIAN_RADIX_BITS 8
 #define GAUSSIAN_RADIX_BINS 256
 #define GAUSSIAN_RADIX_PASSES 4
+/* Quad half-extent in standard deviations. Shared by the draw (quad sizing) and the cull (bounding
+ * radius) so the cull never discards a splat the draw would have shown. */
+#define GAUSSIAN_QUAD_EXTENT_SIGMA 3.5f
+/* Default projected-size cull factor: discard splats whose projected radius exceeds this fraction
+ * of the smaller viewport dimension (a push constant so a scene property can drive it later). */
+#define GAUSSIAN_CULL_MAX_SIZE_FACTOR 0.5f
 
 /* Cannot use math libraries in shared headers yet. */
 #define EEVEE_PLUS_PI 3.14159265358979323846f /* pi */

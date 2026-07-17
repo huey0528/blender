@@ -207,15 +207,16 @@ void GaussianSplatModule::end_sync()
     if (object.splat_count == 0) {
       continue;
     }
-    /* One procedural draw per object. The vertex shader derives the splat index from
-     * `vertex_id / 6` and the quad corner from `vertex_id % 6`. */
+    /* One indirect draw per object. The vertex shader derives the splat index from `vertex_id / 6`
+     * and the quad corner from `vertex_id % 6`; the keygen-filled command limits the draw to
+     * `6 * survivor_count` vertices, so only the (sorted, non-culled) survivors are rendered. */
     PassSimple::Sub &sub = splat_ps_.sub("SplatObject");
     sub.bind_ssbo("splat_buf", &object.splats);
     sub.bind_ssbo("sorted_index_buf", &object.sorted_index);
     sub.bind_ssbo("sh_rest_buf", &object.sh_rest);
     sub.push_constant("splat_count", object.splat_count);
     sub.push_constant("sh_degree", object.sh_degree);
-    sub.draw_procedural(GPU_PRIM_TRIS, 1, object.splat_count * 6);
+    sub.draw_procedural_indirect(GPU_PRIM_TRIS, object.draw_command);
     active_object_count_++;
     max_splat_count = max_ii(max_splat_count, object.splat_count);
     max_block_count = max_ii(max_block_count, object.block_count);
@@ -253,7 +254,10 @@ void GaussianSplatModule::sort_sync_object(GaussianSplatObject &object)
     sub.bind_ssbo("splat_buf", &object.splats);
     sub.bind_ssbo("keys_out", &sort_keys_ping_);
     sub.bind_ssbo("payload_out", &object.sorted_index);
+    sub.bind_ssbo("draw_command", &object.draw_command);
     sub.push_constant("splat_count", count);
+    sub.push_constant("viewport_size", &viewport_size_);
+    sub.push_constant("max_size_factor", &max_size_factor_);
     sub.dispatch(int3(blocks, 1, 1));
     sub.barrier(GPU_BARRIER_SHADER_STORAGE);
   }
@@ -321,22 +325,34 @@ void GaussianSplatModule::render(View &view, Framebuffer &fb)
   const float3 view_position = view.location();
   const float3 view_forward = view.forward();
 
-  /* Re-sort only when the camera moved/rotated enough to change the back-to-front order (or when an
-   * object was (re)packed this frame, which sets `needs_first_sort_`). The sorted indices persist in
-   * VRAM between frames, so an unchanged view can reuse the previous sort. */
+  /* Re-sort when the camera moved/rotated enough to change the back-to-front order, when the render
+   * extent changed (the projected-size cull is in pixels, so it depends on the viewport), or when an
+   * object was (re)packed this frame (`needs_first_sort_`). The sorted indices + cull result persist
+   * in VRAM between frames, so an unchanged view/extent can reuse them. */
   constexpr float position_eps = 1e-6f;
   constexpr float forward_eps = 1e-8f;
   const bool view_changed = needs_first_sort_ ||
                             math::length_squared(view_position - last_sort_position_) >
                                 position_eps ||
-                            math::length_squared(view_forward - last_sort_forward_) > forward_eps;
+                            math::length_squared(view_forward - last_sort_forward_) > forward_eps ||
+                            viewport_size_ != last_sort_extent_;
 
   if (view_changed) {
-    /* Runs keygen + radix sort for every object into their `sorted_index` buffers, entirely on the
-     * GPU. The final storage barrier makes the result visible to the draw's vertex shader. */
+    /* Reset each object's indirect draw command; keygen re-accumulates `vertex_len` from the
+     * surviving splats. When the view is unchanged the previous frame's command + sorted indices
+     * are reused as-is, so the clear must only happen alongside the re-sort. */
+    for (std::unique_ptr<GaussianSplatObject> &object_ptr : splat_map_.values()) {
+      if (object_ptr->splat_count != 0) {
+        object_ptr->draw_command.clear_to_zero();
+      }
+    }
+    /* Runs keygen (cull + key) + radix sort for every object into their `sorted_index` buffers,
+     * entirely on the GPU. The final storage barrier makes the result visible to the draw; the
+     * indirect command-buffer barrier is inserted automatically by the GPU backend. */
     inst_.manager->submit(sort_ps_, view);
     last_sort_position_ = view_position;
     last_sort_forward_ = view_forward;
+    last_sort_extent_ = viewport_size_;
     needs_first_sort_ = false;
   }
 

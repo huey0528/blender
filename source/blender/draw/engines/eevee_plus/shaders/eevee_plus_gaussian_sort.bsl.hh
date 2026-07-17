@@ -58,9 +58,54 @@ struct Resources {
   [[storage(0, read)]] const GaussianSplat (&splat_buf)[];
   [[storage(1, write)]] uint (&keys_out)[];
   [[storage(2, write)]] uint (&payload_out)[];
+  /* Indirect draw command for the survivors: `vertex_len` is accumulated (6 per survivor),
+   * `instance_len` is set to 1. Cleared to zero on the host before this pass runs. */
+  [[storage(3, read_write)]] DrawCommandArray &draw_command;
 
   [[push_constant]] const int splat_count;
+  /* Render-buffer resolution in pixels (for the projected-size cull). */
+  [[push_constant]] const float2 viewport_size;
+  /* Cull splats whose projected radius exceeds this fraction of the smaller viewport dimension. */
+  [[push_constant]] const float max_size_factor;
 };
+
+/* Conservative view-frustum + projected-size cull. Returns true if the splat can be skipped.
+ * Uses a bounding sphere whose radius is #GAUSSIAN_QUAD_EXTENT_SIGMA std-devs from the world
+ * covariance trace (an upper bound on the extent along any axis, so we never discard a splat the
+ * draw would have shown). `ndc` is the projected splat center. */
+bool cull_splat(GaussianSplat splat,
+                const ViewMatrices view,
+                float3 view_pos,
+                float3 ndc,
+                float2 viewport_size,
+                float max_size_factor)
+{
+  /* Bounding radius in world units (trace >= largest eigenvalue of the covariance). */
+  float trace = splat.cov_a.x + splat.cov_a.w + splat.cov_b.y;
+  float radius_world = GAUSSIAN_QUAD_EXTENT_SIGMA * sqrt(max(trace, 0.0f));
+
+  /* Per-axis projected radius in NDC. `winmat[0][0]`/`[1][1]` map view units to NDC; for
+   * perspective the size scales inversely with the (positive) view-space distance. */
+  float2 winf = float2(view.winmat[0][0], view.winmat[1][1]);
+  float dist = view.is_perspective() ? max(-view_pos.z, 1e-4f) : 1.0f;
+  float2 extent_ndc = radius_world * abs(winf) / dist;
+
+  /* Frustum: bounding circle fully outside the [-1, 1] NDC box, or outside the depth range.
+   * Conservative — keeps a splat whenever its projected disc might still touch the frame. */
+  if (abs(ndc.x) - extent_ndc.x > 1.0f || abs(ndc.y) - extent_ndc.y > 1.0f || ndc.z > 1.0f ||
+      ndc.z < -1.0f)
+  {
+    return true;
+  }
+
+  /* Projected-size cap (pixels). NDC half-range maps to viewport/2 pixels; the two axes agree for a
+   * standard frustum so the vertical is used. Kills the giant border splats behind capture halos. */
+  float radius_px = extent_ndc.y * viewport_size.y * 0.5f;
+  if (radius_px > max_size_factor * min(viewport_size.x, viewport_size.y)) {
+    return true;
+  }
+  return false;
+}
 
 /* The camera comes from the `draw::View` resource table (bound at submit), not a push constant, so
  * the sync-time-recorded pass picks up the current view every frame it is replayed. */
@@ -73,12 +118,35 @@ void keygen_comp([[resource_table]] Resources &srt,
   if (i >= uint(srt.splat_count)) {
     return;
   }
-  float3 P = srt.splat_buf[i].position_opacity.xyz;
+
+  GaussianSplat splat = srt.splat_buf[i];
+  float3 P = splat.position_opacity.xyz;
   const ViewMatrices view = views.get(0);
-  /* View looks down -Z, so `-Zview` is the (positive) distance in front of the camera. */
-  float depth = -view.point_world_to_view(P).z;
-  srt.keys_out[i] = depth_to_key(depth);
+  float3 t = view.point_world_to_view(P);
+  float4 clip = view.point_view_to_homogenous(t);
+
+  /* Cull behind/at the camera, then frustum + projected size. Culled splats get the maximum key so
+   * the radix sort sinks them past every survivor; the indirect draw then stops at the survivors. */
+  bool culled = clip.w < 1e-4f;
+  if (!culled) {
+    culled = cull_splat(splat, view, t, clip.xyz / clip.w, srt.viewport_size, srt.max_size_factor);
+  }
+
+  if (culled) {
+    srt.keys_out[i] = 0xFFFFFFFFu;
+  }
+  else {
+    /* View looks down -Z, so `-Zview` is the (positive) distance in front of the camera. Clamp to
+     * 0xFFFFFFFE so a nearest splat (whose key could otherwise be 0xFFFFFFFF) is never mistaken for
+     * a poisoned (culled) entry by the indirect draw range. */
+    srt.keys_out[i] = min(depth_to_key(-t.z), 0xFFFFFFFEu);
+    /* 6 vertices (2 triangles) per surviving splat. */
+    atomicAdd(srt.draw_command.vertex_len, 6u);
+  }
   srt.payload_out[i] = i;
+
+  /* Non-indexed, single-instance indirect draw. Idempotent write (same value from every thread). */
+  srt.draw_command.instance_len = 1u;
 }
 
 }  // namespace keygen

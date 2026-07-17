@@ -64,6 +64,8 @@ struct GaussianSplatObject {
   GaussianShRestBuf sh_rest = {"gaussian_sh_rest"};
   /** View-sorted splat indices (radix sort payload output, read by the draw). */
   GaussianIndexBuf sorted_index = {"gaussian_sorted_index"};
+  /** Indirect draw command; keygen fills `vertex_len` = 6 * survivor count after culling. */
+  draw::DrawIndirectBuf draw_command = {"gaussian_draw_command"};
 
   int splat_count = 0;
   /** Number of radix work-groups = `ceil(splat_count / GAUSSIAN_SORT_GROUP_SIZE)`. */
@@ -100,13 +102,17 @@ class GaussianSplatModule {
   /** Total number of splat objects with a non-zero splat count after the last sync. */
   int active_object_count_ = 0;
 
-  /** View origin / forward at the last sort. Used to detect when a re-sort is needed. */
+  /** View origin / forward / render extent at the last sort. Used to detect when a re-sort (and
+   * hence a re-cull, which also depends on the projected pixel size) is needed. */
   float3 last_sort_position_ = float3(0.0f);
   float3 last_sort_forward_ = float3(0.0f);
+  float2 last_sort_extent_ = float2(0.0f);
   bool needs_first_sort_ = true;
 
   /** Render-buffer resolution in pixels. Pushed to the shader, refreshed at #render. */
   float2 viewport_size_ = float2(0.0f);
+  /** Projected-size cull factor (fraction of the smaller viewport dimension). Pushed to keygen. */
+  float max_size_factor_ = GAUSSIAN_CULL_MAX_SIZE_FACTOR;
 
  public:
   GaussianSplatModule(Instance &inst) : inst_(inst) {};

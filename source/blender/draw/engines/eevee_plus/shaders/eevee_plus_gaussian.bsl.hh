@@ -7,6 +7,7 @@
 #include "draw_view.bsl.hh"
 #include "eevee_plus_gaussian_shared.hh"
 #include "eevee_plus_reverse_z_lib.bsl.hh"
+#include "gpu_shader_common_color_utils.glsl"
 #include "gpu_shader_math_base_lib.glsl"
 #include "gpu_shader_math_matrix_lib.glsl"
 
@@ -43,9 +44,10 @@ constexpr float SH_C3_4 = -0.4570457994644658f;
 constexpr float SH_C3_5 = 1.445305721320277f;
 constexpr float SH_C3_6 = -0.5900435899266435f;
 
-/* Half-extent of the procedural quad in standard deviations. `exp(-0.5 * 3.5^2) < 1/255` so the
- * fragment discard threshold is reached inside the quad. */
-constexpr float QUAD_EXTENT_SIGMA = 3.5f;
+/* Half-extent of the procedural quad in standard deviations (#GAUSSIAN_QUAD_EXTENT_SIGMA, shared
+ * with the cull pass). `exp(-0.5 * 3.5^2) < 1/255` so the fragment discard threshold is reached
+ * inside the quad. */
+constexpr float QUAD_EXTENT_SIGMA = GAUSSIAN_QUAD_EXTENT_SIGMA;
 
 struct VertOut {
   /* Screen-space center of the splat, in render-buffer pixels. */
@@ -228,6 +230,12 @@ void vert_main([[resource_table]] const Resources &srt,
     }
   }
   v_out.color = max(sh_color + 0.5f, float3(0.0f));
+  /* 3DGS checkpoints store sRGB display-space colors (trained against sRGB photo pixels); convert
+   * to linear for the render pipeline, since EEVEE's combined buffer is scene-linear and would
+   * otherwise apply the display sRGB curve a second time. Applied after the max(0) clamp so
+   * negatives never reach the pow; values >1 are legal HDR-ish SH and the piecewise EOTF extends
+   * fine, so we do not clamp above. */
+  v_out.color = srgb_to_linear_rgb(v_out.color);
   v_out.opacity = splat.position_opacity.w;
 
   out_position = reverse_z::transform(float4(corner_ndc, center_ndc.z, 1.0f));
