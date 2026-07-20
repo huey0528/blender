@@ -9,8 +9,10 @@
 #include "BKE_material.hh"
 
 #include "GPU_batch.hh"
+#include "GPU_compute_worker.hh"
 #include "GPU_init_exit.hh" /* interface */
 #include "GPU_pass.hh"
+#include "GPU_sdt_sand.hh"
 
 #include "intern/gpu_private.hh"
 #include "intern/gpu_shader_create_info_private.hh"
@@ -42,10 +44,16 @@ void GPU_init()
   GPU_pass_cache_init();
 
   gpu_batch_init();
+
+  gpu::GPU_compute_worker_init();
+  gpu::GPU_sdt_sand_self_test_from_environment();
 }
 
 void GPU_exit()
 {
+  gpu::GPU_sdt_sand_cache_clear();
+  gpu::GPU_compute_worker_exit();
+
   gpu_batch_exit();
 
   GPU_pass_cache_free();

@@ -74,6 +74,7 @@ set(SRC
   intern/gpu_capabilities.cc
   intern/gpu_codegen.cc
   intern/gpu_compute.cc
+  intern/gpu_compute_worker.cc
   intern/gpu_context.cc
   intern/gpu_debug.cc
   intern/gpu_framebuffer.cc
@@ -91,6 +92,7 @@ set(SRC
   intern/gpu_select_next.cc
   intern/gpu_select_pick.cc
   intern/gpu_select_sample_query.cc
+  intern/gpu_sdt_sand.cc
   intern/gpu_shader.cc
   intern/gpu_shader_builtin.cc
   intern/gpu_shader_create_info.cc
@@ -136,6 +138,7 @@ set(SRC
   GPU_common_types.hh
   GPU_compilation_subprocess.hh
   GPU_compute.hh
+  GPU_compute_worker.hh
   GPU_context.hh
   GPU_debug.hh
   GPU_format.hh
@@ -151,6 +154,7 @@ set(SRC
   GPU_platform_backend_enum.h
   GPU_primitive.hh
   GPU_select.hh
+  GPU_sdt_sand.hh
   GPU_shader.hh
   GPU_shader_builtin.hh
   GPU_shader_shared.hh
@@ -478,6 +482,7 @@ endif()
 set(GLSL_SRC
   GPU_shader_shared.hh
 
+  shaders/infos/gpu_sdt_sand_infos.hh
   shaders/infos/gpu_clip_planes_infos.hh
   shaders/infos/gpu_index_load_infos.hh
   shaders/infos/gpu_interface_infos.hh
@@ -582,6 +587,15 @@ set(GLSL_SRC
   shaders/gpu_shader_python_frag.glsl
   shaders/gpu_shader_python_typedef_lib.glsl
   shaders/gpu_shader_python_vert.glsl
+
+  shaders/gpu_sdt_sand_integrate.glsl
+  shaders/gpu_sdt_sand_grid_clear.glsl
+  shaders/gpu_sdt_sand_grid_build.glsl
+  shaders/gpu_sdt_sand_contact_count.glsl
+  shaders/gpu_sdt_sand_contact_build.glsl
+  shaders/gpu_sdt_sand_contact_solve.glsl
+  shaders/gpu_sdt_sand_collider_solve.glsl
+  shaders/gpu_sdt_sand_velocity_update.glsl
 
   shaders/common/gpu_shader_attribute_load_lib.glsl
   shaders/common/gpu_shader_bicubic_sampler_lib.glsl
