@@ -8,6 +8,7 @@
  * The shadow module manages shadow update tagging & shadow rendering.
  */
 
+#include "BLI_path_utils.hh"
 #include "BLI_math_matrix.hh"
 #include "GPU_batch_utils.hh"
 #include "GPU_compute.hh"
@@ -707,6 +708,16 @@ void ShadowModule::begin_sync()
       return;
     }
 
+    if (inst_.gaussian_splats.needs_shadow_tagging()) {
+      /* Gaussian splats are not part of the depth buffer (their pass does not write depth) and have
+       * no bounding-box representation here, so neither the opaque nor the transparent tagging
+       * below covers them. Without this they only receive shadows where they happen to sit in front
+       * of opaque geometry. */
+      /* Level 0: splats are small, so the finest clipmap level is the right granularity. */
+      inst_.gaussian_splats.shadow_tag_usage_sync(
+          pass, tilemap_pool.tilemaps_data, tilemap_pool.tiles_data, 0);
+    }
+
     {
       /* Use depth buffer to tag needed shadow pages for opaque geometry. */
       PassMain::Sub &sub = pass.sub("Opaque");
@@ -1356,6 +1367,24 @@ void ShadowModule::render(View &view, int2 extent)
                                           reinterpret_cast<int (*)[4]>(multi_viewports_.data()));
 
       inst_.pipelines.shadow.render(shadow_multi_view_);
+
+      if (inst_.gaussian_splats.needs_shadow_casting()) {
+        /* Splats are procedural draws and cannot join the pass above, so their proxies are written
+         * into the same atlas by a compute pass here, after the rasterized casters and before the
+         * barrier that publishes the atlas to the shading passes. */
+        inst_.gaussian_splats.shadow_cast_sync(gaussian_cast_ps_,
+                                               render_map_buf_,
+                                               render_view_buf_,
+                                               atlas_tx_,
+                                               render_fb_,
+                                               SHADOW_VIEW_MAX,
+                                               shadow_page_size_);
+        /* The framebuffer and its multi-viewport state are still the ones bound for the surface
+         * casters above; the pass deliberately does not rebind them. Submitted against
+         * `shadow_multi_view_`, not the camera: the pass projects into shadow space, so the view
+         * resource table has to hold the tilemap matrices. */
+        inst_.manager->submit(gaussian_cast_ps_, shadow_multi_view_);
+      }
 
       if (use_flush) {
         GPU_flush();

@@ -64,11 +64,27 @@ struct Resources {
   [[storage(1, read)]] const uint (&sorted_index_buf)[];
   /* #GAUSSIAN_SH_COEFS_MAX entries per splat. Only read when `sh_degree > 0`. */
   [[storage(2, read)]] const float4 (&sh_rest_buf)[];
+  /* Per-splat relighting attributes. Only read when `debug_mode > 0`. */
+  [[storage(3, read)]] const GaussianSplatAux (&aux_buf)[];
+  /* Per-splat radiance from the scene lights. Only read when `use_relight` is true. */
+  [[storage(4, read)]] const float4 (&lit_color_buf)[];
 
   [[push_constant]] const int splat_count;
   [[push_constant]] const int sh_degree;
   /* Render-buffer resolution in pixels. */
   [[push_constant]] const float2 viewport_size;
+  /* Attribute visualization, see #GAUSSIAN_DEBUG_OFF. 0 renders the splats normally. */
+  [[push_constant]] const int debug_mode;
+  /* Blend towards the scene-lit radiance. 0 renders the baked spherical harmonics unchanged and is
+   * the regression baseline; 1 is fully relit. */
+  [[push_constant]] const float relight_blend;
+  /* Scales the view-dependent spherical harmonics residual kept as a cheap specular layer. */
+  [[push_constant]] const float relight_spec_scale;
+  /* Mirror of the relight pass' base color controls, so the albedo debug view shows what the
+   * lighting actually consumes rather than the raw stored value. */
+  [[push_constant]] const float delight_strength;
+  [[push_constant]] const float albedo_gain;
+  [[push_constant]] const float albedo_saturation;
 };
 
 /* Corners of the two-triangle quad, in [-1..1] range. */
@@ -244,6 +260,60 @@ void vert_main([[resource_table]] const Resources &srt,
    * negatives never reach the pow; values >1 are legal HDR-ish SH and the piecewise EOTF extends
    * fine, so we do not clamp above. */
   v_out.color = srgb_to_linear_rgb(v_out.color);
+
+  if (srt.relight_blend > 0.0f) {
+    /* The relight pass output is already scene-linear. */
+    const float3 relit = srt.lit_color_buf[splat_index].rgb;
+    const GaussianSplatAux aux = srt.aux_buf[splat_index];
+
+    /* Splats whose shortest axis is not a meaningful normal (near-isotropic ones) keep more of
+     * their baked appearance, since their relit result is driven by a noisy normal. */
+    const float weight = srt.relight_blend * aux.albedo_confidence.w;
+    const float3 base = mix(v_out.color, relit, weight);
+
+    /* The higher-order bands encode how the color changes with the viewing angle, which is
+     * essentially the captured environment's specular response. Relighting replaces the lighting,
+     * so this residual is faded out with the blend; it is kept available because there is no GGX
+     * lobe yet and dropping it entirely leaves the splats looking chalky. */
+    const float3 dc_only = srgb_to_linear_rgb(max(SH_C0 * splat.sh0.xyz + 0.5f, float3(0.0f)));
+    const float3 spec_residual = max(v_out.color - dc_only, float3(0.0f));
+    const float spec_keep = 1.0f - srt.relight_blend;
+
+    v_out.color = base + srt.relight_spec_scale * spec_keep * spec_residual;
+  }
+
+  if (srt.debug_mode != GAUSSIAN_DEBUG_OFF) {
+    GaussianSplatAux aux = srt.aux_buf[splat_index];
+    float3 debug_color = float3(0.0f);
+    switch (srt.debug_mode) {
+      case GAUSSIAN_DEBUG_NORMAL:
+        /* Remapped to [0..1] for display. Because the normal sign is ambiguous, opposite sides of
+         * a flat surface show as complementary colors; that is expected, not a defect. */
+        debug_color = aux.normal_ao.xyz * 0.5f + 0.5f;
+        break;
+      case GAUSSIAN_DEBUG_AO:
+        debug_color = float3(aux.normal_ao.w);
+        break;
+      case GAUSSIAN_DEBUG_ALBEDO: {
+        /* Same chain as the relight pass, so what is shown here is what the lighting is fed. */
+        float3 a = aux.albedo_confidence.xyz;
+        if (srt.delight_strength > 0.0f) {
+          a = min(a / pow(max(aux.normal_ao.w, 0.15f), srt.delight_strength), float3(1.0f));
+        }
+        float l = dot(a, float3(0.2126f, 0.7152f, 0.0722f));
+        debug_color = max(mix(float3(l), a, srt.albedo_saturation) * srt.albedo_gain, float3(0.0f));
+        break;
+      }
+      case GAUSSIAN_DEBUG_CONFIDENCE:
+        debug_color = float3(aux.albedo_confidence.w);
+        break;
+      case GAUSSIAN_DEBUG_ROUGHNESS:
+        debug_color = float3(aux.material.x);
+        break;
+    }
+    /* These are display-space quantities, so convert like the spherical harmonics color above. */
+    v_out.color = srgb_to_linear_rgb(debug_color);
+  }
   v_out.opacity = opacity;
 
   out_position = reverse_z::transform(float4(corner_ndc, center_ndc.z, 1.0f));

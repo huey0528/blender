@@ -113,6 +113,10 @@ void surf_shadow([[resource_table]] PipelineConstants &pipe,
    * This is equivalent of calling `next_after`, but without the safety. */
   u_depth += 2;
 
+  /* Clear the low bit, which gaussian splat proxies set to mark their own writes. Costs 1 ULP of
+   * depth, biased towards the light, and keeps real geometry winning ties against a proxy. */
+  u_depth &= ~1u;
+
   if (uni.uniform_buf.shadow.use_debug_cost) {
     imageAtomicAdd(srt.shadow_atlas_img, out_texel, 1u);
   }

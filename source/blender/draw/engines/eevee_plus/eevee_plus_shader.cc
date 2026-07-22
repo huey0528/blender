@@ -177,6 +177,9 @@ ShaderGroups ShaderModule::static_shaders_load(const ShaderGroups request_bits,
   }
   {
     const eShaderType shader_list[] = {GAUSSIAN_SPLAT,
+                                       GAUSSIAN_RELIGHT,
+                                       GAUSSIAN_SHADOW_CAST,
+                                       GAUSSIAN_SHADOW_TAG_USAGE,
                                        GAUSSIAN_SORT_KEYGEN,
                                        GAUSSIAN_SORT_HISTOGRAM,
                                        GAUSSIAN_SORT_SCAN,
@@ -392,6 +395,12 @@ const char *ShaderModule::static_shader_create_info_name_get(eShaderType shader_
       return "eevee_plus_fast_gi_setup";
     case GAUSSIAN_SPLAT:
       return "eevee_plus_gaussian_splat";
+    case GAUSSIAN_RELIGHT:
+      return "eevee_plus_gaussian_relight";
+    case GAUSSIAN_SHADOW_CAST:
+      return "eevee_plus_gaussian_shadow_cast";
+    case GAUSSIAN_SHADOW_TAG_USAGE:
+      return "eevee_plus_shadow_tag_usage_splats";
     case GAUSSIAN_SORT_KEYGEN:
       return "eevee_plus_gaussian_sort_keygen";
     case GAUSSIAN_SORT_HISTOGRAM:
@@ -1164,6 +1173,8 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
     info.compilation_constant(
         gpu::shader::Type::int_t, "light_closure_eval_count_transmit", transmit_eval_count);
     info.compilation_constant(gpu::shader::Type::bool_t, "shadow_random", true);
+    /* Material shaders are ordinary receivers: splat proxies shadow them like any other caster. */
+    info.compilation_constant(gpu::shader::Type::bool_t, "skip_splat_proxies", false);
   }
 
   if (GPU_material_flag_get(gpumat, GPU_MATFLAG_BARYCENTRIC)) {

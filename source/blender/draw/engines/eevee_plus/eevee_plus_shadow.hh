@@ -261,6 +261,8 @@ class ShadowModule {
   static constexpr gpu::TextureFormat atlas_type = gpu::TextureFormat::UINT_32;
   /** Atlas containing all physical pages. */
   Texture atlas_tx_ = {"shadow_atlas_tx_"};
+  /** Writes the gaussian splat proxies into the atlas, alongside the rasterized casters. */
+  PassSimple gaussian_cast_ps_ = {"Shadow.GaussianCast"};
 
   /** Pool of unallocated pages waiting to be assigned to specific tiles in the tile-map atlas. */
   ShadowPageHeapBuf pages_free_data_ = {"PagesFreeBuf"};

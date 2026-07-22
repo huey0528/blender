@@ -12,6 +12,7 @@
 
 #include "eevee_plus_defines.hh"
 #include "eevee_plus_hiz.bsl.hh"
+#include "eevee_plus_gaussian_shared.hh"
 #include "eevee_plus_light_iter.bsl.hh"
 #include "eevee_plus_light_lib.bsl.hh"
 #include "eevee_plus_lightprobe_shared.hh"
@@ -322,6 +323,44 @@ void tag_usage_surfel([[resource_table]] TagUsageSurfel &srt,
   light::foreach(lrd, ctx, tag);
 }
 
+struct TagUsageSplat {
+  [[storage(GAUSSIAN_SHADOW_SPLAT_BUF_SLOT, read)]] const GaussianSplat (&splat_buf)[];
+
+  [[push_constant]] int splat_count;
+  [[push_constant]] int directional_level;
+  /* Only every Nth splat is tagged. Splats are far denser than shadow tiles, so tagging each one
+   * costs a lot and buys nothing; see the host side for how the stride is chosen. */
+  [[push_constant]] int stride;
+};
+
+/**
+ * Tag the shadow tiles covering the gaussian splats.
+ *
+ * Without this the splats receive shadows only where they happen to overlap opaque geometry, whose
+ * depth pass already tagged those tiles. Anywhere else the lookup lands on an unbacked tile, reads
+ * back as "no occluder" and the splat is lit as if nothing blocked it, so shadows appear and
+ * disappear as the camera moves.
+ */
+[[compute, local_size(GAUSSIAN_RELIGHT_GROUP_SIZE)]]
+void tag_usage_splat([[resource_table]] TagUsageSplat &srt,
+                     [[resource_table]] TagUsage &tag,
+                     [[global_invocation_id]] const uint3 global_id)
+{
+  [[resource_table]] LightRenderData &lrd = tag.light_data;
+
+  const int index = int(global_id.x) * srt.stride;
+  if (index >= srt.splat_count) {
+    return;
+  }
+
+  TagSurfelCtx ctx = {
+      .P = srt.splat_buf[index].position_opacity.xyz,
+      .directional_lvl = srt.directional_level,
+  };
+
+  light::foreach (lrd, ctx, tag);
+}
+
 /**
  * This pass scans all volume froxels and tags tiles needed for shadowing.
  */
@@ -387,6 +426,7 @@ namespace eevee_plus::shadow {
 
 PipelineCompute tag_usage_opaque(usage::tag_usage_opaque);
 PipelineCompute tag_usage_surfels(usage::tag_usage_surfel);
+PipelineCompute tag_usage_splats(usage::tag_usage_splat);
 PipelineCompute tag_usage_volume(usage::tag_usage_volume);
 
 }  // namespace eevee_plus::shadow

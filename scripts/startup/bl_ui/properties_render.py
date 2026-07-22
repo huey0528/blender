@@ -785,6 +785,62 @@ class RENDER_PT_eevee_plus_gaussian_splats(RenderButtonsPanel, Panel):
         col.prop(props, "gaussian_sh_degree")
 
 
+class RENDER_PT_eevee_plus_gaussian_relight(RenderButtonsPanel, Panel):
+    bl_label = "Relighting"
+    bl_parent_id = "RENDER_PT_eevee_plus_gaussian_splats"
+    bl_options = {'DEFAULT_CLOSED'}
+    COMPAT_ENGINES = {'BLENDER_EEVEE_PLUS'}
+
+    @classmethod
+    def poll(cls, context):
+        return (context.engine in cls.COMPAT_ENGINES)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        props = context.scene.eevee_plus
+
+        col = layout.column()
+        col.prop(props, "gaussian_relight_blend", text="Relight")
+
+        # Everything below only affects the relit result.
+        sub = col.column()
+        sub.active = props.gaussian_relight_blend > 0.0
+        sub.prop(props, "gaussian_relight_spec", text="Captured Specular")
+
+        col.separator()
+
+        sub = col.column()
+        sub.active = props.gaussian_relight_blend > 0.0
+        sub.prop(props, "gaussian_delight", text="Delight")
+        sub.prop(props, "gaussian_albedo_gain", text="Base Color Gain")
+        sub.prop(props, "gaussian_albedo_saturation", text="Saturation")
+
+        col.separator()
+
+        sub = col.column()
+        sub.active = props.gaussian_relight_blend > 0.0
+        sub.prop(props, "gaussian_specular", text="Specular")
+
+        rough = sub.column(align=True)
+        rough.active = props.gaussian_specular > 0.0
+        rough.prop(props, "gaussian_roughness_min", text="Roughness Min")
+        rough.prop(props, "gaussian_roughness_max", text="Max")
+
+        col.separator()
+
+        col.prop(props, "use_gaussian_cast_shadow", text="Cast Shadows")
+        shadow = col.column(align=True)
+        shadow.active = props.use_gaussian_cast_shadow
+        shadow.prop(props, "gaussian_shadow_threshold", text="Density")
+        shadow.prop(props, "gaussian_shadow_detail", text="Detail")
+
+        col.separator()
+        col.prop(props, "gaussian_debug_mode", text="Debug")
+
+
 class RENDER_PT_eevee_film(RenderButtonsPanel, Panel):
     bl_label = "Film"
     bl_options = {'DEFAULT_CLOSED'}
@@ -1230,6 +1286,7 @@ classes = (
     RENDER_PT_eevee_sampling_shadows,
     RENDER_PT_eevee_sampling_advanced,
     RENDER_PT_eevee_plus_gaussian_splats,
+    RENDER_PT_eevee_plus_gaussian_relight,
     RENDER_PT_eevee_light_paths,
     RENDER_PT_eevee_clamping,
     RENDER_PT_eevee_clamping_surface,

@@ -45,6 +45,30 @@ GPU_SHADER_NAMED_INTERFACE_INFO(eevee_plus_surf_shadow_iface, shadow_iface)
 FLAT(int, shadow_view_id)
 GPU_SHADER_NAMED_INTERFACE_END(shadow_iface)
 
+/* Gaussian splat shadow casters. Needs a named interface because writing `viewport_index` can fall
+ * back to a geometry shader, and that path requires one. */
+GPU_SHADER_NAMED_INTERFACE_INFO(eevee_plus_gaussian_shadow_iface, gs_shadow)
+FLAT(int, view_id)
+/* Proxy center in view space. */
+FLAT(float3, center_vs)
+/* Half-extent of the quad in view space, i.e. what a quad coordinate of 1 is worth in metres. */
+FLAT(float2, extent_vs)
+/* Rows of the view-space-to-unit-sphere matrix: the world-space one folded through the view
+ * rotation, so the fragment can intersect the ellipsoid without leaving view space. */
+FLAT(float3, to_unit_x)
+FLAT(float3, to_unit_y)
+FLAT(float3, to_unit_z)
+/* The quad's center and inverse half-extent, both in fragment coordinates, so the fragment can
+ * derive its own position within the quad from `frag_coord`. See the shader for why this is not a
+ * `SMOOTH` varying. */
+FLAT(float2, center_frag)
+FLAT(float2, inv_extent_frag)
+GPU_SHADER_NAMED_INTERFACE_END(gs_shadow)
+
+GPU_SHADER_CREATE_INFO(eevee_plus_gaussian_shadow_iface_info)
+VERTEX_OUT(eevee_plus_gaussian_shadow_iface)
+GPU_SHADER_CREATE_END()
+
 GPU_SHADER_NAMED_INTERFACE_INFO(eevee_plus_surf_shadow_clipping_iface, shadow_clip)
 SMOOTH(float3, position)
 SMOOTH(float3, vector)

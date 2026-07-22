@@ -112,6 +112,25 @@ void blo_do_versions_530(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 7)) {
+    /* Splat relighting settings are new, so they read back as zero. Zero is the correct default
+     * for the blend (existing files keep rendering their captured appearance), but the base color
+     * controls are multipliers and would black out the result. */
+    for (Scene &scene : bmain->scenes) {
+      scene.eevee_plus.gaussian_relight_blend = 0.0f;
+      scene.eevee_plus.gaussian_relight_spec = 1.0f;
+      scene.eevee_plus.gaussian_delight = 0.5f;
+      scene.eevee_plus.gaussian_albedo_gain = 1.0f;
+      scene.eevee_plus.gaussian_albedo_saturation = 1.0f;
+      scene.eevee_plus.gaussian_debug_mode = GAUSSIAN_DEBUG_MODE_OFF;
+      scene.eevee_plus.gaussian_specular = 0.0f;
+      scene.eevee_plus.gaussian_roughness_min = 0.1f;
+      scene.eevee_plus.gaussian_roughness_max = 1.0f;
+      scene.eevee_plus.gaussian_shadow_threshold = 0.5f;
+      scene.eevee_plus.gaussian_shadow_detail = 1.0f;
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

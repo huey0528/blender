@@ -595,6 +595,8 @@ set(GLSL_SRC
   engines/eevee_plus/shaders/eevee_plus_forward_lib.bsl.hh
   engines/eevee_plus/shaders/eevee_plus_forward_resolve.bsl.hh
   engines/eevee_plus/shaders/eevee_plus_gaussian.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gaussian_relight.bsl.hh
+  engines/eevee_plus/shaders/eevee_plus_gaussian_shadow.bsl.hh
   engines/eevee_plus/shaders/eevee_plus_gaussian_sort.bsl.hh
   engines/eevee_plus/shaders/eevee_plus_gbuffer_types.bsl.hh
   engines/eevee_plus/shaders/eevee_plus_gbuffer_read.bsl.hh

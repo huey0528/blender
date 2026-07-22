@@ -19,6 +19,19 @@ struct ShadowRenderData {
   [[sampler(SHADOW_TILEMAPS_TEX_SLOT)]] usampler2D shadow_tilemaps_tx;
 
   [[compilation_constant]] bool shadow_random;
+  /**
+   * Treat gaussian splat proxies as if they were not there.
+   *
+   * The splat proxies tag their atlas depth by forcing its low bit (see
+   * `eevee_plus_gaussian_shadow.bsl.hh`); surface casters clear the same bit. The relight pass sets
+   * this so the splats keep receiving shadows from real geometry without shadowing themselves,
+   * which the shadow atlas cannot express otherwise: it stores one depth per texel with no record
+   * of what wrote it, and EEVEE's shadow linking is per caster and light, never per receiver.
+   *
+   * The approximation is that a proxy hides any real occluder sharing its texel and standing
+   * further from the light.
+   */
+  [[compilation_constant]] bool skip_splat_proxies;
 
   [[resource_table]] srt_t<Uniform> uniforms;
   [[resource_table]] srt_t<draw::View> views;
@@ -43,7 +56,16 @@ struct ShadowRenderData {
     uint2 texel_page = (texel >> tile.lod) & page_mask;
     texel = (uint2(tile.page.xy) << page_shift) | texel_page;
 
-    return uintBitsToFloat(texelFetch(shadow_atlas_tx, int3(int2(texel), int(tile.page.z)), 0).r);
+    uint raw_depth = texelFetch(shadow_atlas_tx, int3(int2(texel), int(tile.page.z)), 0).r;
+
+    if (skip_splat_proxies) [[static_branch]] {
+      if ((raw_depth & 1u) != 0u) {
+        /* Same "nothing occludes here" answer as an invalid tile; every caller already handles it. */
+        return -1.0f;
+      }
+    }
+
+    return uintBitsToFloat(raw_depth);
   }
 
   float punctual_sample_get(LightData light, float3 P) const

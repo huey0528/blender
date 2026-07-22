@@ -319,6 +319,27 @@
 /* Default projected-size cull factor: discard splats whose projected radius exceeds this fraction
  * of the smaller viewport dimension (a push constant so a scene property can drive it later). */
 #define GAUSSIAN_CULL_MAX_SIZE_FACTOR 0.5f
+/* Work-group size of the per-splat relight compute pass. */
+#define GAUSSIAN_RELIGHT_GROUP_SIZE 256
+/* Storage buffer slots for the relight pass. Slots 0-7 are taken by the resources it binds
+ * alongside its own buffers: light culling (0-3), irradiance bricks (4), sphere probes (5),
+ * sampling (6) and cryptomatte (7). The draw pass has no such conflict because it binds none of
+ * them, so it keeps using slots 0-4.
+ *
+ * NOTE: These collide with the shadow module's own buffers and must not be reused by passes that
+ * run alongside it; see #GAUSSIAN_SHADOW_SPLAT_BUF_SLOT. */
+#define GAUSSIAN_RELIGHT_SPLAT_BUF_SLOT 8
+#define GAUSSIAN_RELIGHT_AUX_BUF_SLOT 9
+#define GAUSSIAN_RELIGHT_LIT_COLOR_BUF_SLOT 10
+/* Separate slots for the passes that run alongside the shadow module: it puts its tilemaps at 8 and
+ * tiles at 9 (see `eevee_plus_shadow_page_ops.bsl.hh`), which the relight slots above collide with.
+ * The conflict is silent at runtime, so it only shows up as a pass that quietly does nothing. */
+#define GAUSSIAN_SHADOW_SPLAT_BUF_SLOT 11
+#define GAUSSIAN_SHADOW_PROXY_BUF_SLOT 12
+/* Uniform slot for the shadow view matrices, read directly rather than through `draw::View`: the
+ * matrices are generated on the GPU into the shadow module's own buffer, and going through the
+ * draw manager's view binding leaves them zeroed for a `PassSimple`. */
+#define GAUSSIAN_SHADOW_VIEW_UBO_SLOT 7
 
 /* Cannot use math libraries in shared headers yet. */
 #define EEVEE_PLUS_PI 3.14159265358979323846f /* pi */

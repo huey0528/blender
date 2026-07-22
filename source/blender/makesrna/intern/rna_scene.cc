@@ -9291,6 +9291,142 @@ static void rna_def_scene_eevee_plus(BlenderRNA *brna)
                            "color");
   RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  /* Relighting. */
+  prop = RNA_def_property(srna, "gaussian_relight_blend", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, 0.0f, 1.0f);
+  RNA_def_property_ui_text(prop,
+                           "Relight",
+                           "Blend between the captured appearance and lighting the splats with "
+                           "the scene lights. Zero renders the capture unchanged");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_relight_spec", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.0f, 4.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.1f, 2);
+  RNA_def_property_ui_text(prop,
+                           "Captured Specular",
+                           "Amount of the capture's view-dependent highlights kept while "
+                           "relighting. Fades out automatically as Relight increases");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_delight", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.0f, 2.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 2);
+  RNA_def_property_ui_text(prop,
+                           "Delight",
+                           "Remove shading baked into the capture before relighting. Only the "
+                           "occlusion-driven part can be recovered; directional light from the "
+                           "capture always remains");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_albedo_gain", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.0f, 4.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.1f, 2);
+  RNA_def_property_ui_text(
+      prop, "Base Color Gain", "Manual brightness correction of the delit base color");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_albedo_saturation", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.0f, 4.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.1f, 2);
+  RNA_def_property_ui_text(
+      prop, "Base Color Saturation", "Manual saturation correction of the delit base color");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_specular", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.0f, 4.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.05f, 2);
+  RNA_def_property_ui_text(prop,
+                           "Specular",
+                           "Strength of the specular highlight inferred from the capture. Very "
+                           "sensitive to normal quality, so it is off by default");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_roughness_min", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, 0.01f, 1.0f);
+  RNA_def_property_ui_text(
+      prop, "Roughness Min", "Roughness assigned to the most view-dependent splats");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_roughness_max", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, 0.01f, 1.0f);
+  RNA_def_property_ui_text(
+      prop, "Roughness Max", "Roughness assigned to splats with no view-dependent response");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "use_gaussian_cast_shadow", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "gaussian_flag", GAUSSIAN_SPLATS_CAST_SHADOW);
+  RNA_def_property_ui_text(prop,
+                           "Cast Shadows",
+                           "Let the splats cast shadows onto the rest of the scene. Dense regions "
+                           "are aggregated into shadow casters; isolated transparent splats are "
+                           "ignored");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_shadow_threshold", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, 0.0f, 0.99f);
+  RNA_def_property_ui_text(prop,
+                           "Shadow Density",
+                           "Fraction of the sparsest regions excluded from casting. 0 lets thin "
+                           "haze cast as well, higher values keep only the densest surfaces");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "gaussian_shadow_detail", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_range(prop, 0.1f, 8.0f);
+  RNA_def_property_ui_range(prop, 0.25f, 4.0f, 0.1f, 2);
+  RNA_def_property_ui_text(prop,
+                           "Shadow Detail",
+                           "Size of the aggregation voxels relative to what the shadow map can "
+                           "resolve. Below one gives finer shadows at the cost of more casters");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  static const EnumPropertyItem gaussian_debug_items[] = {
+      {GAUSSIAN_DEBUG_MODE_OFF, "OFF", 0, "Off", "Render the splats normally"},
+      {GAUSSIAN_DEBUG_MODE_NORMAL,
+       "NORMAL",
+       0,
+       "Normal",
+       "Show the derived surface normals as colors"},
+      {GAUSSIAN_DEBUG_MODE_AO,
+       "AO",
+       0,
+       "Ambient Occlusion",
+       "Show the estimated ambient occlusion"},
+      {GAUSSIAN_DEBUG_MODE_ALBEDO,
+       "ALBEDO",
+       0,
+       "Base Color",
+       "Show the delit base color the lighting is fed"},
+      {GAUSSIAN_DEBUG_MODE_CONFIDENCE,
+       "CONFIDENCE",
+       0,
+       "Normal Confidence",
+       "Show how flat each splat is; low values mean the normal is unreliable"},
+      {GAUSSIAN_DEBUG_MODE_ROUGHNESS,
+       "ROUGHNESS",
+       0,
+       "Roughness",
+       "Show the roughness inferred from the capture's view-dependent response"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+  prop = RNA_def_property(srna, "gaussian_debug_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, gaussian_debug_items);
+  RNA_def_property_ui_text(
+      prop, "Debug", "Visualize the per-splat attributes used for relighting");
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 }
 
 static void rna_def_scene_gpencil(BlenderRNA *brna)

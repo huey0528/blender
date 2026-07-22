@@ -340,11 +340,22 @@ void SyncModule::sync_pointcloud(const ObjectRef &ob_ref)
   ObjectHandle ob_handle = sync_object(ob_ref, inst_.manager->unique_handle(ob_ref));
 
   /* Gaussian splat clouds bypass the material pipeline entirely and are rendered by the dedicated
-   * splat module. We only build the object handle above (for the recalc flag). Velocity, material,
-   * shadow and cryptomatte are intentionally skipped: their color is baked emissive SH data, they
-   * have no material, and velocity resolve falls back to static-geometry camera velocity, which is
-   * correct for non-deforming splats. */
+   * splat module. We only build the object handle above (for the recalc flag). Velocity, material
+   * and cryptomatte are intentionally skipped: their color is baked emissive SH data, they have no
+   * material, and velocity resolve falls back to static-geometry camera velocity, which is correct
+   * for non-deforming splats. */
   if (inst_.gaussian_splats.object_sync(ob_ref, ob_handle)) {
+    /* The shadow module still has to know about the object, even though the splat module draws it
+     * itself. Registering it as a caster is what puts its bounds into the reduction that derives
+     * each light's near/far clip and marks the shadow pages it covers for update.
+     *
+     * Skipping this is not merely an optimization gap. The near plane is fitted to the casters the
+     * module knows about, so an unregistered cloud sits in front of it, and the depth the cast pass
+     * stores comes out negative and loses every `imageAtomicMin` against the surfaces behind it.
+     * The splats then cast nothing at all. */
+    if (inst_.gaussian_splats.shadow_casting_enabled()) {
+      inst_.shadows.sync_object(ob_handle, false, false, false);
+    }
     return;
   }
 

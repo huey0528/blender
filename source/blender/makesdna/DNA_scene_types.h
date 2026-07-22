@@ -2739,6 +2739,20 @@ struct SceneEEVEE {
 /** #SceneEEVEEPlus::gaussian_flag */
 enum eSceneEEVEEPlus_GaussianFlag : int {
   GAUSSIAN_SPLATS_SIZE_CULL = (1 << 0),
+  GAUSSIAN_SPLATS_CAST_SHADOW = (1 << 1),
+};
+
+/**
+ * #SceneEEVEEPlus::gaussian_debug_mode
+ * Must stay in sync with the `GAUSSIAN_DEBUG_*` shader defines.
+ */
+enum eSceneEEVEEPlus_GaussianDebug : int {
+  GAUSSIAN_DEBUG_MODE_OFF = 0,
+  GAUSSIAN_DEBUG_MODE_NORMAL = 1,
+  GAUSSIAN_DEBUG_MODE_AO = 2,
+  GAUSSIAN_DEBUG_MODE_ALBEDO = 3,
+  GAUSSIAN_DEBUG_MODE_CONFIDENCE = 4,
+  GAUSSIAN_DEBUG_MODE_ROUGHNESS = 5,
 };
 
 struct SceneEEVEEPlus {
@@ -2818,7 +2832,26 @@ struct SceneEEVEEPlus {
   float gaussian_max_splat_size = 0.5f;
   /** Maximum spherical harmonics degree evaluated (0..3). */
   int gaussian_sh_degree = 3;
-  char _pad2[4] = {};
+  /** Blend towards lighting the splats with the scene lights: 0 keeps the captured appearance. */
+  float gaussian_relight_blend = 0.0f;
+  /** Scales the view-dependent spherical harmonics residual kept as a cheap specular layer. */
+  float gaussian_relight_spec = 1.0f;
+  /** Exponent applied to the estimated occlusion when removing captured shading from the color. */
+  float gaussian_delight = 0.5f;
+  /** Manual base color corrections, applied after delighting. */
+  float gaussian_albedo_gain = 1.0f;
+  float gaussian_albedo_saturation = 1.0f;
+  /** Per-splat attribute visualization, see #eSceneEEVEEPlus_GaussianDebug. */
+  int gaussian_debug_mode = 0;
+  /** Weight of the specular lobe inferred from the capture. Zero disables it. */
+  float gaussian_specular = 0.0f;
+  /** Remap of the inferred roughness. */
+  float gaussian_roughness_min = 0.1f;
+  float gaussian_roughness_max = 1.0f;
+  /** Fraction of the sparsest shadow voxels excluded from casting. */
+  float gaussian_shadow_threshold = 0.5f;
+  /** Multiplier on the automatically derived shadow voxel size. */
+  float gaussian_shadow_detail = 1.0f;
 };
 
 struct SceneGpencil {
